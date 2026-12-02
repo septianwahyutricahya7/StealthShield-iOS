@@ -11,7 +11,7 @@ struct WhitelistView: View {
             List {
                 Section {
                     HStack {
-                        TextField("contoh: situsfavorit.com", text: $domainInput)
+                        TextField("example.com", text: $domainInput)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .keyboardType(.URL)
@@ -22,13 +22,11 @@ struct WhitelistView: View {
                             .font(.subheadline.weight(.semibold))
                             .disabled(domainInput.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
-                } footer: {
-                    Text("StealthShield akan dijeda sementara saat Anda mengunjungi domain di daftar ini.")
                 }
 
-                Section("Domain Dikecualikan") {
+                Section {
                     if viewModel.settings.whitelistedDomains.isEmpty {
-                        Text("Belum ada situs dikecualikan.")
+                        Text("Kosong")
                             .foregroundStyle(.secondary)
                     } else {
                         ForEach(viewModel.settings.whitelistedDomains, id: \.self) { domain in
@@ -48,8 +46,6 @@ struct WhitelistView: View {
             }
             .alert("Domain tidak valid", isPresented: $showInvalidAlert) {
                 Button("OK", role: .cancel) {}
-            } message: {
-                Text("Masukkan nama domain yang benar, misalnya example.com")
             }
         }
     }

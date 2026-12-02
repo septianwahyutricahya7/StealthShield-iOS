@@ -64,14 +64,78 @@ const PROBE_EXCLUDED_DOMAINS = new Set([
   "addefend.com",
   "blockthrough.com",
   "btloader.com",
-  // Protect user's streaming portals & video hosts from accidental hard-block / spinning wheel (#240743)
+  // Protect user's streaming portals, DoodStream/Vidara mirrors & major video embed hosts/CDNs
+  // from accidental hard-block or blank-player breakage
   "simontokreal.com",
   "xgemoy.com",
   "bokeptoket.com",
   "senang.top",
   "vidara.to",
+  "vidara.so",
+  "vidmatrixa.com",
+  "vidchampions.com",
+  "vidavaca.cc",
+  "vindaz.shop",
+  "xca.cymru",
   "vickuy.click",
   "playmogo.com",
+  "dood.to",
+  "dood.so",
+  "dood.ws",
+  "dood.la",
+  "dood.pm",
+  "dood.wf",
+  "dood.re",
+  "dood.yt",
+  "dood.watch",
+  "dood.sh",
+  "dood.cx",
+  "dood.li",
+  "doodstream.com",
+  "doodcdn.io",
+  "d000d.com",
+  "d0000d.com",
+  "ds2play.com",
+  "dooodster.com",
+  "dsvplay.com",
+  "myvidplay.com",
+  "vide0.net",
+  "doply.net",
+  "poophd.com",
+  "earnvids.com",
+  "earnvids.xyz",
+  "streamwish.com",
+  "streamwish.to",
+  "vidhide.com",
+  "vidhidepro.com",
+  "vidhidevip.com",
+  "filemoon.sx",
+  "filemoon.to",
+  "lulustream.com",
+  "luluvdo.com",
+  "mixdrop.co",
+  "mixdrop.to",
+  "streamtape.com",
+  "streamtape.to",
+  "voe.sx",
+  "vidoza.net",
+  "upstream.to",
+  "mp4upload.com",
+  "turbovid.eu",
+  "vidguard.to",
+  "vembed.net",
+  "abyss.to",
+  "cloudflare.com",
+  "cloudflarestream.com",
+  "b-cdn.net",
+  "bunnycdn.com",
+  "jwplatform.com",
+  "jwpcdn.com",
+  "vimeocdn.com",
+  "r2.dev",
+  "jsdelivr.net",
+  "cdnjs.cloudflare.com",
+  "unpkg.com",
 ]);
 
 function isExcludedProbeDomain(domain) {
@@ -163,10 +227,11 @@ async function main() {
     }
   };
 
-  // Prioritize popup/popunder domains first (block popup & document frames cleanly)
-  appendDomainRules(popupDomains, ["popup", "document"]);
-  // Then mobile & ad server domains (block popup & document frames cleanly without breaking script probes)
-  appendDomainRules(adDomains, ["popup", "document"]);
+  // Prioritize popup/popunder domains first — block ONLY third-party `popup` (NEVER `document`!)
+  // for external synced lists so a video embed iframe from an upstream list is NEVER hard-blocked!
+  // (Our curated confirmed ad networks in build-rules.mjs still block both `popup` and `document`.)
+  appendDomainRules(popupDomains, ["popup"]);
+  appendDomainRules(adDomains, ["popup"]);
 
   fs.writeFileSync(blockerPath, JSON.stringify(existingRules) + "\n", "utf8");
   console.log(`Updated blockerList.json -> ${existingRules.length} total Safari Content Blocker rules`);

@@ -32,18 +32,18 @@ function render(settings, stats, tabBlockedCount) {
   if (!enabled) {
     statusLabel.textContent = "Nonaktif";
   } else if (pausedHere) {
-    statusLabel.textContent = "Dijeda di situs ini";
+    statusLabel.textContent = "Dijeda";
   } else {
-    statusLabel.textContent = "Stealth Shield Aktif";
+    statusLabel.textContent = "Aktif";
   }
 
   if (activeHost) {
     currentHostEl.textContent = activeHost;
     siteToggleBtn.disabled = false;
     siteToggleBtn.classList.toggle("paused", pausedHere);
-    siteToggleBtn.textContent = pausedHere ? "Aktifkan di situs ini" : "Jeda di situs ini";
+    siteToggleBtn.textContent = pausedHere ? "Aktifkan" : "Jeda";
   } else {
-    currentHostEl.textContent = "Halaman internal Safari";
+    currentHostEl.textContent = "—";
     siteToggleBtn.disabled = true;
   }
 

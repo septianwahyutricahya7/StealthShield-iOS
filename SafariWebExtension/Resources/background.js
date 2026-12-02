@@ -31,7 +31,14 @@ const POPUNDER_OR_REDIRECT_HOST_RE = /(?:^|\.)(?:popads\.net|popcash\.net|propel
 const SUSPICIOUS_REDIRECT_TLD_RE = /\.(?:top|xyz|cfd|sbs|click|icu|buzz|monster|cam|rest|bar|hair|quest|cyou|bond|skin)$/i;
 const REDIRECT_QUERY_RE = /[?&](?:zoneid|popunder|clickid|click_id|ad_id|pubid|bannerid|subid|aff_id|offer_id)=/i;
 const LEGIT_AUTH_HOST_RE = /(?:^|\.)(?:accounts\.google\.com|appleid\.apple\.com|login\.microsoftonline\.com|github\.com|facebook\.com|paypal\.com|checkout\.stripe\.com|auth0\.com|discord\.com)$/i;
-const STRICT_STREAMING_HOST_RE = /(?:^|\.)(?:simontokreal\.com|xgemoy\.com|bokeptoket\.com|senang\.top|vidara\.to|vickuy\.click|playmogo\.com|dood\.(?:to|so|ws|la|pm|wf|re|yt|watch|sh|cx|li)|d000d\.com|ds2play\.com|dooodster\.com|dsvplay\.com|myvidplay\.com)$/i;
+const STRICT_STREAMING_HOST_RE = /(?:^|\.)(?:simontokreal\.com|xgemoy\.com|bokeptoket\.com|senang\.top|vidara\.(?:to|so)|vidmatrixa\.com|vidchampions\.com|vidavaca\.cc|vindaz\.shop|xca\.cymru|vickuy\.click|playmogo\.com|dood\.(?:to|so|ws|la|pm|wf|re|yt|watch|sh|cx|li)|doodstream\.com|doodcdn\.io|d000d\.com|d0000d\.com|ds2play\.com|dooodster\.com|dsvplay\.com|myvidplay\.com|vide0\.net|doply\.net|poophd\.com)$/i;
+const KNOWN_VIDEO_EMBED_HOST_RE = /(?:^|\.)(?:streamtape\.(?:com|to|net|xyz|site)|streamwish\.(?:com|to|site)|vidhide(?:pro|vip|pre)?\.(?:com|to)|earnvids\.(?:com|xyz)|filemoon\.(?:sx|to|in|wf)|lulustream\.com|luluvdo\.com|mixdrop\.(?:co|to|ag|ps|club)|voe\.sx|vidoza\.(?:net|co)|upstream\.to|mp4upload\.com|turbovid\.(?:eu|cc)|vidguard\.to|vembed\.net|abyss\.to|ok\.ru|vimeo\.com|youtube\.com|dailymotion\.com)$/i;
+const VIDEO_EMBED_PATH_RE = /^\/(?:e|embed|v|d|f|play|watch|player|stream)\b/i;
+
+function isKnownVideoHost(hostname) {
+  if (!hostname) return false;
+  return STRICT_STREAMING_HOST_RE.test(hostname) || KNOWN_VIDEO_EMBED_HOST_RE.test(hostname);
+}
 
 let cachedSettings = { ...DEFAULT_SETTINGS };
 const perTabCounts = new Map();
@@ -175,7 +182,7 @@ async function maybeKillSpawnedPopunderTab(tabId, url) {
 
   const crossOrigin = meta.openerHost && getBaseDomain(parsed.hostname) !== getBaseDomain(meta.openerHost);
   const openerIsStrictStreaming = meta.openerHost && STRICT_STREAMING_HOST_RE.test(meta.openerHost);
-  const targetIsKnownVideoHost = STRICT_STREAMING_HOST_RE.test(parsed.hostname);
+  const targetIsKnownVideoHost = isKnownVideoHost(parsed.hostname);
 
   const killByDomain = isAdOrPopunderUrl(url);
   const killByStrictPortal = openerIsStrictStreaming && crossOrigin && !targetIsKnownVideoHost;
@@ -258,12 +265,13 @@ if (api.tabs && api.tabs.onUpdated) {
         !LEGIT_AUTH_HOST_RE.test(parsed.hostname) &&
         getBaseDomain(parsed.hostname) !== getBaseDomain(prevHost)
       ) {
-        const prevIsStrictStreaming = STRICT_STREAMING_HOST_RE.test(prevHost);
-        const targetIsKnownVideoHost = STRICT_STREAMING_HOST_RE.test(parsed.hostname);
+        const targetIsKnownVideoHost = isKnownVideoHost(parsed.hostname);
+        const targetLooksLikeVideoEmbed = VIDEO_EMBED_PATH_RE.test(parsed.pathname);
+        // Only snap back confirmed ad/popunder redirects OR unexpected cross-origin hijacks right after a video tap
+        // (never snap back legitimate user navigation or server/mirror switches!)
         const isHostileRedirect =
           isAdOrPopunderUrl(changeInfo.url) ||
-          (prevIsStrictStreaming && !targetIsKnownVideoHost) ||
-          (recentVideoTap && !targetIsKnownVideoHost);
+          (recentVideoTap && !targetIsKnownVideoHost && !targetLooksLikeVideoEmbed);
 
         if (isHostileRedirect && typeof api.tabs.goBack === "function") {
           videoInteractionByTab.delete(tabId);

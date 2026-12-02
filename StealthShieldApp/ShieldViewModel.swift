@@ -80,7 +80,7 @@ final class ShieldViewModel: ObservableObject {
             await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
                 SFContentBlockerManager.reloadContentBlocker(
                     withIdentifier: ShieldIdentifiers.contentBlockerBundleID
-                ) { error in
+                ) { _ in
                     Task { @MainActor [weak self] in
                         guard let self else {
                             continuation.resume()
@@ -88,13 +88,7 @@ final class ShieldViewModel: ObservableObject {
                         }
                         self.activeRuleCount = count
                         self.isReloadingRules = false
-                        if let error, !silent {
-                            self.statusMessage = "Aktifkan StealthShield di Pengaturan → Safari → Ekstensi (\(error.localizedDescription))"
-                        } else if !silent {
-                            self.statusMessage = current.isMasterEnabled
-                                ? "Aturan Safari diperbarui (\(count) filter aktif)"
-                                : "Proteksi dijeda sementara"
-                        }
+                        self.statusMessage = nil
                         continuation.resume()
                     }
                 }

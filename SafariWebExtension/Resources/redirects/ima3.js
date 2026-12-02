@@ -1,31 +1,92 @@
-/* StealthShield 200 OK Google IMA SDK Stub (AdGuard google-ima3 redirect) */
+/* StealthShield 200 OK Google IMA SDK Stub (Full AdGuard google-ima3 parity) */
 (function () {
   "use strict";
   try {
     window.google = window.google || {};
     var AdEventTypes = {
+      AD_BREAK_READY: "adBreakReady",
+      AD_BUFFERING: "adBuffering",
+      AD_METADATA: "adMetadata",
+      AD_PROGRESS: "adProgress",
       ALL_ADS_COMPLETED: "allAdsCompleted",
+      CLICK: "click",
       COMPLETE: "complete",
       CONTENT_PAUSE_REQUESTED: "contentPauseRequested",
       CONTENT_RESUME_REQUESTED: "contentResumeRequested",
+      DURATION_CHANGE: "durationChange",
+      FIRST_QUARTILE: "firstQuartile",
+      IMPRESSION: "impression",
+      INTERACTION: "interaction",
+      LINEAR_CHANGED: "linearChanged",
       LOADED: "loaded",
-      STARTED: "started",
+      LOG: "log",
+      MIDPOINT: "midpoint",
+      PAUSED: "paused",
+      RESUMED: "resumed",
+      SKIPPABLE_STATE_CHANGED: "skippableStateChanged",
       SKIPPED: "skipped",
+      STARTED: "started",
+      THIRD_QUARTILE: "thirdQuartile",
+      USER_CLOSE: "userClose",
+      VOLUME_CHANGED: "volumeChanged",
+      VOLUME_MUTED: "volumeMuted",
     };
     var AdsManagerLoadedEventTypes = { ADS_MANAGER_LOADED: "adsManagerLoaded" };
     var AdErrorEventTypes = { AD_ERROR: "adError" };
+    var ViewMode = { NORMAL: "normal", FULLSCREEN: "fullscreen" };
+    var UiElements = { AD_ATTRIBUTION: "adAttribution", COUNTDOWN: "countdown" };
+    var OmidAccessMode = { FULL: "full", DOMAIN: "domain", LIMITED: "limited" };
+
+    var fakeAd = {
+      getAdId: function () { return ""; },
+      getAdPodInfo: function () {
+        return {
+          getAdPosition: function () { return 1; },
+          getMaxDuration: function () { return 0; },
+          getPodIndex: function () { return 0; },
+          getTimeOffset: function () { return 0; },
+          getTotalAds: function () { return 0; },
+          isBumper: function () { return false; },
+        };
+      },
+      getAdSystem: function () { return ""; },
+      getContentType: function () { return ""; },
+      getDescription: function () { return ""; },
+      getDuration: function () { return 0; },
+      getHeight: function () { return 0; },
+      getMediaUrl: function () { return ""; },
+      getMinSuggestedDuration: function () { return 0; },
+      getSkipTimeOffset: function () { return -1; },
+      getTitle: function () { return ""; },
+      getWidth: function () { return 0; },
+      isLinear: function () { return true; },
+      isSkippable: function () { return true; },
+    };
 
     function FakeAdsManager() {
       this._l = {};
+      this._volume = 1;
     }
     FakeAdsManager.prototype.addEventListener = function (t, cb) {
       (this._l[t] = this._l[t] || []).push(cb);
     };
-    FakeAdsManager.prototype.removeEventListener = function () {};
+    FakeAdsManager.prototype.removeEventListener = function (t, cb) {
+      if (!this._l[t]) return;
+      this._l[t] = this._l[t].filter(function (fn) { return fn !== cb; });
+    };
     FakeAdsManager.prototype.init = function () {};
     FakeAdsManager.prototype.resize = function () {};
-    FakeAdsManager.prototype.setVolume = function () {};
-    FakeAdsManager.prototype.getVolume = function () { return 1; };
+    FakeAdsManager.prototype.collapse = function () {};
+    FakeAdsManager.prototype.discardAdBreak = function () {};
+    FakeAdsManager.prototype.pause = function () {};
+    FakeAdsManager.prototype.resume = function () {};
+    FakeAdsManager.prototype.skip = function () {};
+    FakeAdsManager.prototype.updateAdsRenderingSettings = function () {};
+    FakeAdsManager.prototype.isCustomClickTrackingUsed = function () { return false; };
+    FakeAdsManager.prototype.isCustomPlaybackUsed = function () { return false; };
+    FakeAdsManager.prototype.getAdSkippableState = function () { return true; };
+    FakeAdsManager.prototype.setVolume = function (v) { this._volume = typeof v === "number" ? v : 1; };
+    FakeAdsManager.prototype.getVolume = function () { return this._volume; };
     FakeAdsManager.prototype.getCuePoints = function () { return []; };
     FakeAdsManager.prototype.getRemainingTime = function () { return 0; };
     FakeAdsManager.prototype.stop = function () {};
@@ -37,8 +98,29 @@
     FakeAdsManager.prototype._emit = function (t) {
       var list = this._l[t] || [];
       for (var i = 0; i < list.length; i++) {
-        try { list[i]({ type: t, getAd: function () { return null; } }); } catch (_) {}
+        try {
+          list[i]({
+            type: t,
+            getAd: function () { return fakeAd; },
+            getAdData: function () { return {}; },
+          });
+        } catch (_) {}
       }
+    };
+
+    var imaSettingsObj = {
+      setVpaidMode: function () {},
+      setLocale: function () {},
+      setPlayerType: function () {},
+      setPlayerVersion: function () {},
+      setAutoPlayAdBreaks: function () {},
+      setDisableCustomPlaybackForIOS10Plus: function () {},
+      setNumRedirects: function () {},
+      setSessionId: function () {},
+      setFeatureFlags: function () {},
+      setCookiesEnabled: function () {},
+      getLocale: function () { return "en"; },
+      getVpaidMode: function () { return 0; },
     };
 
     function FakeAdsLoader() {
@@ -47,12 +129,13 @@
     FakeAdsLoader.prototype.addEventListener = function (t, cb) {
       (this._l[t] = this._l[t] || []).push(cb);
     };
-    FakeAdsLoader.prototype.removeEventListener = function () {};
+    FakeAdsLoader.prototype.removeEventListener = function (t, cb) {
+      if (!this._l[t]) return;
+      this._l[t] = this._l[t].filter(function (fn) { return fn !== cb; });
+    };
     FakeAdsLoader.prototype.contentComplete = function () {};
     FakeAdsLoader.prototype.destroy = function () {};
-    FakeAdsLoader.prototype.getSettings = function () {
-      return { setVpaidMode: function () {}, setLocale: function () {}, setPlayerType: function () {}, setPlayerVersion: function () {} };
-    };
+    FakeAdsLoader.prototype.getSettings = function () { return imaSettingsObj; };
     FakeAdsLoader.prototype.requestAds = function () {
       var self = this;
       setTimeout(function () {
@@ -70,15 +153,32 @@
     };
 
     window.google.ima = {
+      VERSION: "3.600.0",
       AdDisplayContainer: function () { this.initialize = function () {}; this.destroy = function () {}; },
       AdsLoader: FakeAdsLoader,
-      AdsRequest: function () {},
+      AdsRequest: function () {
+        this.setAdWillAutoPlay = function () {};
+        this.setAdWillPlayMuted = function () {};
+        this.setContinuousPlayback = function () {};
+      },
       AdsRenderingSettings: function () {},
+      CompanionAdSelectionSettings: function () {},
+      AdError: function () {
+        this.getErrorCode = function () { return 0; };
+        this.getMessage = function () { return ""; };
+        this.getType = function () { return ""; };
+      },
       AdEvent: { Type: AdEventTypes },
       AdsManagerLoadedEvent: { Type: AdsManagerLoadedEventTypes },
       AdErrorEvent: { Type: AdErrorEventTypes },
-      ImaSdkSettings: { VpaidMode: { DISABLED: 0, ENABLED: 1, INSECURE: 2 } },
-      settings: { setVpaidMode: function () {}, setLocale: function () {}, setDisableCustomPlaybackForIOS10Plus: function () {} },
+      ViewMode: ViewMode,
+      UiElements: UiElements,
+      OmidAccessMode: OmidAccessMode,
+      ImaSdkSettings: {
+        VpaidMode: { DISABLED: 0, ENABLED: 1, INSECURE: 2 },
+        CompanionBackfillMode: { ALWAYS: "always", ON_MASTER_AD: "on_master_ad" },
+      },
+      settings: imaSettingsObj,
     };
   } catch (_) {}
 })();

@@ -142,8 +142,19 @@
 
   const LEGIT_AUTH_HOST_RE = /(?:^|\.)(?:accounts\.google\.com|appleid\.apple\.com|login\.microsoftonline\.com|github\.com|facebook\.com|paypal\.com|checkout\.stripe\.com|auth0\.com|discord\.com)$/i;
 
-  // Dedicated high-priority streaming portals & embed video hosts (including DoodStream mirrors)
-  const STRICT_STREAMING_HOST_RE = /(?:^|\.)(?:simontokreal\.com|xgemoy\.com|bokeptoket\.com|senang\.top|vidara\.to|vickuy\.click|playmogo\.com|dood\.(?:to|so|ws|la|pm|wf|re|yt|watch|sh|cx|li)|d000d\.com|ds2play\.com|dooodster\.com|dsvplay\.com|myvidplay\.com)$/i;
+  // Dedicated high-priority streaming portals & embed video hosts (including DoodStream & Vidara mirrors)
+  const STRICT_STREAMING_HOST_RE = /(?:^|\.)(?:simontokreal\.com|xgemoy\.com|bokeptoket\.com|senang\.top|vidara\.(?:to|so)|vidmatrixa\.com|vidchampions\.com|vidavaca\.cc|vindaz\.shop|xca\.cymru|vickuy\.click|playmogo\.com|dood\.(?:to|so|ws|la|pm|wf|re|yt|watch|sh|cx|li)|doodstream\.com|doodcdn\.io|d000d\.com|d0000d\.com|ds2play\.com|dooodster\.com|dsvplay\.com|myvidplay\.com|vide0\.net|doply\.net|poophd\.com)$/i;
+
+  // Common legitimate third-party video embed hosts & media CDNs (never treat as popunder/ad iframes)
+  const KNOWN_VIDEO_EMBED_HOST_RE = /(?:^|\.)(?:streamtape\.(?:com|to|net|xyz|site)|streamwish\.(?:com|to|site)|vidhide(?:pro|vip|pre)?\.(?:com|to)|earnvids\.(?:com|xyz)|filemoon\.(?:sx|to|in|wf)|lulustream\.com|luluvdo\.com|mixdrop\.(?:co|to|ag|ps|club)|voe\.sx|vidoza\.(?:net|co)|upstream\.to|mp4upload\.com|turbovid\.(?:eu|cc)|vidguard\.to|vembed\.net|abyss\.to|ok\.ru|vimeo\.com|vimeocdn\.com|youtube\.com|youtube-nocookie\.com|dailymotion\.com|cloudflarestream\.com|b-cdn\.net|bunnycdn\.com|jwplatform\.com|jwpcdn\.com|r2\.dev|vidcdn\.(?:pro|xyz|io))$/i;
+
+  const VIDEO_EMBED_PATH_RE = /^\/(?:e|embed|v|d|f|play|watch|player|stream|hls|video)(?:\/|$)/i;
+  const MEDIA_STREAM_URL_RE = /\.(?:m3u8|mp4|m4s|m4v|ts|mpd|webm|mkv|mov|aac|mp3|vtt|srt)(?:[?#]|$)/i;
+
+  function isKnownVideoHostName(hostname) {
+    if (!hostname) return false;
+    return STRICT_STREAMING_HOST_RE.test(hostname) || KNOWN_VIDEO_EMBED_HOST_RE.test(hostname);
+  }
 
   function isOnStrictStreamingHost() {
     try {
@@ -221,12 +232,15 @@
     if (typeof rawUrl !== "string") return false;
     const trimmed = rawUrl.trim();
     if (!trimmed) return true;
+    if (MEDIA_STREAM_URL_RE.test(trimmed)) return false;
     if (/^(?:about:blank|javascript:|data:text\/html)/i.test(trimmed)) return true;
 
     const parsed = parseUrlSafe(trimmed);
     if (!parsed) return false;
     if (POPUNDER_HOST_RE.test(parsed.hostname)) return true;
     if (POPUNDER_PATH_RE.test(parsed.pathname + parsed.search)) return true;
+    // Never misclassify known streaming portals, video embed hosts, or CDNs by TLD (e.g. .top, .click)
+    if (isKnownVideoHostName(parsed.hostname)) return false;
     if (!isSameSite(parsed) && SUSPICIOUS_REDIRECT_TLD_RE.test(parsed.hostname) && isInVideoContext()) {
       return true;
     }
@@ -235,10 +249,18 @@
 
   function isAdOrBaitScriptUrl(rawUrl) {
     if (typeof rawUrl !== "string" || !rawUrl.trim()) return false;
+    // Never intercept actual HLS/MP4/DASH/subtitle media stream URLs
+    if (MEDIA_STREAM_URL_RE.test(rawUrl)) return false;
     const parsed = parseUrlSafe(rawUrl);
     if (parsed && POPUNDER_HOST_RE.test(parsed.hostname)) return true;
-    if (AD_OR_BAIT_PROBE_RE.test(rawUrl)) return true;
     if (VAST_XML_URL_RE.test(rawUrl)) return true;
+    if (AD_OR_BAIT_PROBE_RE.test(rawUrl)) {
+      // On known video hosts, only intercept unambiguous bait/popunder filenames, never core player scripts
+      if (parsed && isKnownVideoHostName(parsed.hostname)) {
+        return /\/(?:fuckadblock|blockadblock|popunder|popads|popcash|clickunder|adblock)\.js(?:[?#]|$)/i.test(rawUrl);
+      }
+      return true;
+    }
     return false;
   }
 
@@ -264,11 +286,13 @@
 
     // 0. Strict Streaming Profile (simontokreal, xgemoy, bokeptoket, senang.top, vidara.to, vickuy.click, playmogo.com):
     //    - ALWAYS block 100% of window.open() popups (zero-tolerance `no-window-open-if`)
-    //    - ALWAYS block cross-origin redirects/popups unless user intentionally clicked a link to another known video host
+    //    - Allow legitimate same-tab mirror/embed handoffs (e.g. playmogo.com/e/123 -> vide0.net/e/123 or known video host)
     if (isOnStrictStreamingHost()) {
       if (fromWindowOpen || isSynthetic || fromLocationApi) {
-        // Allow legitimate same-tab handoff ONLY when navigating directly to one of the known video embed hosts
-        if (fromLocationApi && STRICT_STREAMING_HOST_RE.test(parsed.hostname)) {
+        if (
+          fromLocationApi &&
+          (isKnownVideoHostName(parsed.hostname) || (isEmbeddedFrame() && VIDEO_EMBED_PATH_RE.test(parsed.pathname)))
+        ) {
           return false;
         }
         return true;
@@ -606,8 +630,13 @@
     }
   }
 
-  // Hook EventTarget.prototype.addEventListener to defuse global popunder / location.href hijackers
+  // Hook EventTarget.prototype.addEventListener to defuse standalone popunder / location.href hijackers
+  // IMPORTANT: NEVER drop bundled video-player or UI-framework click handlers (e.g. a Play button
+  // that calls both window.open() and video.play()). Our window.open / location / a.click hooks
+  // neutralize the popunder call inside while letting video.play() execute cleanly on the first tap!
   const HOSTILE_REDIRECT_HANDLER_RE = /(?:window\.open\s*\(|(?:window|top|parent|self|document)\.location(?:\.href)?\s*=|location\.(?:replace|assign)\s*\(|popunder|clickunder|popads|adsterra|exoclick|createElement\s*\(\s*['"]a['"]\s*\)[\s\S]{0,200}\.click\s*\()/i;
+  const PURE_POPUNDER_LISTENER_RE = /(?:popunder|clickunder|popads|adsterra|exoclick|monetag|propellerads|hilltopads|clickadu|juicyads)/i;
+  const LEGIT_PLAYER_OR_APP_HANDLER_RE = /(?:login|signin|oauth|checkout|episode|\.play\s*\(|playVideo|startPlay|togglePlay|pause\s*\(|video\.|player\.|jwplayer|videojs|plyr|fluidPlayer|artplayer|dplayer|hls|m3u8|fullscreen|volume|muted|seek|currentTime|readyState|iframe|embed|source|controls|react|vue|dispatch|preventDefault)/i;
   const POINTER_EVENTS = new Set(["click", "auxclick", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend"]);
 
   if (global.EventTarget && global.EventTarget.prototype) {
@@ -631,9 +660,10 @@
               src = nativeFnToString.call(listener);
             } catch (_) {}
 
-            if (src && src.length < 15000 && HOSTILE_REDIRECT_HANDLER_RE.test(src)) {
-              // Do not suppress legitimate same-origin auth/routing helpers
-              if (!/login|signin|oauth|checkout|episode|player\.play/i.test(src)) {
+            if (src && !LEGIT_PLAYER_OR_APP_HANDLER_RE.test(src)) {
+              const isExplicitPopunder = src.length < 15000 && PURE_POPUNDER_LISTENER_RE.test(src);
+              const isSmallPureRedirect = src.length < 1200 && HOSTILE_REDIRECT_HANDLER_RE.test(src);
+              if (isExplicitPopunder || isSmallPureRedirect) {
                 reportBlocked("popunder");
                 return;
               }
@@ -691,12 +721,27 @@
       }
     }
 
-    // 6C. Neutralize newly inserted <iframe> pointing to known popunder networks
+    // 6C. Neutralize newly inserted <iframe> ONLY when pointing to confirmed ad/popunder networks.
+    //     NEVER drop legitimate video player iframes (even on .top/.click/.xyz mirrors)!
     if (tag === "IFRAME" && state.blockPopunders) {
       const src = node.src || (node.getAttribute && node.getAttribute("src")) || "";
-      if (src && isKnownPopunderOrAdUrl(src) && !/^about:blank$/i.test(src.trim())) {
-        reportBlocked("popunder");
-        return true;
+      if (src && !/^about:blank$/i.test(src.trim())) {
+        const parsed = parseUrlSafe(src);
+        const isConfirmedAdIframe = Boolean(
+          parsed &&
+            (POPUNDER_HOST_RE.test(parsed.hostname) || POPUNDER_PATH_RE.test(parsed.pathname + parsed.search))
+        );
+        const allowAttr = ((node.getAttribute && node.getAttribute("allow")) || "").toLowerCase();
+        const isVideoPlayerIframe = Boolean(
+          (node.hasAttribute && (node.hasAttribute("allowfullscreen") || node.hasAttribute("webkitallowfullscreen"))) ||
+            allowAttr.includes("autoplay") ||
+            allowAttr.includes("fullscreen") ||
+            (parsed && (isKnownVideoHostName(parsed.hostname) || VIDEO_EMBED_PATH_RE.test(parsed.pathname)))
+        );
+        if (isConfirmedAdIframe && !isVideoPlayerIframe) {
+          reportBlocked("popunder");
+          return true;
+        }
       }
     }
 
@@ -796,24 +841,68 @@
     return targetArea > 0 && overlapArea / targetArea >= 0.4;
   }
 
-  function hasMeaningfulInteractiveContent(el) {
-    if (!el) return false;
+  const PLAYER_UI_TOKEN_RE = /(?:^|[\s_-])(?:jw|vjs|plyr|fluid|art|dplayer|xgplayer|clappr|shaka|hls|video|player|play|pause|control|controls|controlbar|poster|big-play|spinner|loader|loading|buffer|seek|progress|scrub|volume|mute|fullscreen|caption|subtitle|track|time|duration|quality|settings|menu|bar|icon|btn|button|mask|display|wrapper|container|stage|media)(?:$|[\s_-])/i;
+  const EXPLICIT_AD_TOKEN_RE = /(?:^|[\s_-])(?:ad|ads|advert|adblock|pop|popunder|clickunder|banner|sponsor|exo|exoclick|juicy|adsterra|trap|hijack|iklan|judol|slot)(?:$|[\s_-])/i;
+
+  function isPlayerUiElement(el) {
+    if (!el || el.nodeType !== 1) return false;
     const tag = (el.tagName || "").toUpperCase();
-    if (tag === "VIDEO" || tag === "AUDIO" || tag === "BUTTON" || tag === "INPUT" || tag === "SELECT") {
-      return true;
-    }
     if (
-      el.querySelector &&
-      el.querySelector("video, input, button, select, textarea, .vjs-control-bar, .jw-controlbar, .plyr__controls")
+      tag === "VIDEO" ||
+      tag === "AUDIO" ||
+      tag === "IFRAME" ||
+      tag === "CANVAS" ||
+      tag === "SVG" ||
+      tag === "PATH" ||
+      tag === "BUTTON" ||
+      tag === "INPUT" ||
+      tag === "SELECT" ||
+      tag === "TEXTAREA"
     ) {
       return true;
     }
+
+    const role = ((el.getAttribute && el.getAttribute("role")) || "").toLowerCase();
+    if (role === "button" || role === "slider" || role === "progressbar" || role === "toolbar" || role === "menuitem") {
+      return true;
+    }
+
+    const cls = typeof el.className === "string" ? el.className : "";
+    const id = el.id || "";
+    const meta = `${cls} ${id}`.trim();
+    if (meta && PLAYER_UI_TOKEN_RE.test(meta) && !EXPLICIT_AD_TOKEN_RE.test(meta)) {
+      return true;
+    }
+
+    if (
+      el.querySelector &&
+      el.querySelector(
+        "video, audio, iframe, canvas, svg, button, input, select, textarea, [role='button'], [role='slider'], .vjs-control-bar, .vjs-big-play-button, .vjs-poster, .jw-controlbar, .jw-display, .plyr__controls, .plyr__poster, .fluid_initial_play, .art-mask"
+      )
+    ) {
+      return true;
+    }
+
+    return false;
+  }
+
+  function hasMeaningfulInteractiveContent(el) {
+    if (!el) return false;
+    const tag = (el.tagName || "").toUpperCase();
+    if (tag === "A") {
+      const href = el.href || (el.getAttribute && el.getAttribute("href")) || "";
+      if (isKnownPopunderOrAdUrl(href)) return false;
+      const text = (el.textContent || "").trim();
+      if (text.length >= 4 && !/^(?:ad|ads|close|skip|play|watch|hd|x)$/i.test(text)) {
+        return true;
+      }
+      return false;
+    }
+
+    if (isPlayerUiElement(el)) return true;
+
     const text = (el.textContent || "").trim();
     if (text.length >= 4 && !/^(?:ad|ads|close|skip|play|watch|hd|x)$/i.test(text)) {
-      if (tag === "A") {
-        const href = el.href || (el.getAttribute && el.getAttribute("href")) || "";
-        if (isKnownPopunderOrAdUrl(href)) return false;
-      }
       return true;
     }
     return false;
@@ -841,7 +930,19 @@
   function isSuspiciousOverlayTrap(el, videoRects) {
     if (!el || el.nodeType !== 1) return false;
     const tag = (el.tagName || "").toUpperCase();
-    if (tag === "HTML" || tag === "BODY" || tag === "HEAD" || tag === "VIDEO" || tag === "SCRIPT" || tag === "STYLE") {
+    if (
+      tag === "HTML" ||
+      tag === "BODY" ||
+      tag === "HEAD" ||
+      tag === "VIDEO" ||
+      tag === "AUDIO" ||
+      tag === "IFRAME" ||
+      tag === "CANVAS" ||
+      tag === "SVG" ||
+      tag === "BUTTON" ||
+      tag === "SCRIPT" ||
+      tag === "STYLE"
+    ) {
       return false;
     }
 
@@ -861,12 +962,16 @@
     const zIndex = parseInt(style.zIndex, 10);
     const isHighZ = !Number.isNaN(zIndex) && zIndex >= 10;
 
-    // Cross-origin <a> positioned over a video player is ALWAYS a click-trap!
+    // Cross-origin <a> positioned over a video player is ALWAYS a click-trap
+    // (unless it is a visible labeled server/mirror link to a known video host)!
     if (tag === "A") {
       const href = el.href || (el.getAttribute && el.getAttribute("href")) || "";
       if (isKnownPopunderOrAdUrl(href)) return true;
       const parsed = parseUrlSafe(href);
       if (parsed && !isSameSite(parsed)) {
+        if (isKnownVideoHostName(parsed.hostname) && hasMeaningfulInteractiveContent(el)) {
+          return false;
+        }
         if (isHighZ) return true;
         const rect = typeof el.getBoundingClientRect === "function" ? el.getBoundingClientRect() : null;
         if (rect && videoRects && videoRects.some((vr) => isElementCoveringRect(rect, vr))) {
@@ -875,10 +980,12 @@
       }
     }
 
+    // NEVER hide real HTML5 video player UI layers (play buttons, posters, tap-to-play overlays, controls)
     if (hasMeaningfulInteractiveContent(el)) return false;
 
     const opacity = parseFloat(style.opacity);
     const bg = style.backgroundColor || "";
+    const isZeroOpacity = !Number.isNaN(opacity) && opacity <= 0.05;
     const isTransparent =
       (!Number.isNaN(opacity) && opacity <= 0.15) ||
       bg === "transparent" ||
@@ -886,6 +993,30 @@
       /^rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0(?:\.0\d*)?\s*\)$/i.test(bg);
 
     if (!isTransparent || !isHighZ) return false;
+
+    // Non-<a> overlays inside a legitimate player wrapper (e.g. JWPlayer/Video.js/Plyr/ArtPlayer)
+    // are often transparent tap-to-play or gesture layers — ONLY nuke them if completely empty
+    // AND high-z (>= 50) AND zero-opacity (or explicit ad/popunder class)!
+    const insideKnownPlayer = Boolean(
+      el.closest &&
+        el.closest(".jwplayer, .video-js, .plyr, .fluid_video_wrapper, .artplayer-app, .dplayer")
+    );
+    const childCount = el.children ? el.children.length : el._children ? el._children.length : 0;
+    const text = (el.textContent || "").trim();
+    const clsId = `${typeof el.className === "string" ? el.className : ""} ${el.id || ""}`;
+    const hasExplicitAdClass = EXPLICIT_AD_TOKEN_RE.test(clsId);
+
+    if (insideKnownPlayer && !hasExplicitAdClass) {
+      if (childCount > 0 || text.length > 0 || !isZeroOpacity || zIndex < 50) {
+        return false;
+      }
+    }
+
+    // For general non-<a> transparent overlays over video, require either high z-index (>= 50),
+    // zero opacity on an empty element, or explicit ad class so normal z-index: 10..40 player layers stay intact!
+    if (!hasExplicitAdClass && zIndex < 50 && !(isZeroOpacity && childCount === 0 && text.length === 0)) {
+      return false;
+    }
 
     const rect = typeof el.getBoundingClientRect === "function" ? el.getBoundingClientRect() : null;
     if (!rect || rect.width < 100 || rect.height < 70) return false;
@@ -982,9 +1113,16 @@
       if (anchor) {
         const href = anchor.href || (anchor.getAttribute && anchor.getAttribute("href")) || "";
         const parsed = parseUrlSafe(href);
+        const isLegitVideoMirrorLink = Boolean(
+          parsed &&
+            !isKnownPopunderOrAdUrl(href) &&
+            isKnownVideoHostName(parsed.hostname) &&
+            hasMeaningfulInteractiveContent(anchor)
+        );
 
-        // If user tapped a cross-origin <a> sitting inside/over a video player -> nuke it immediately!
-        if (state.blockPopunders && parsed && !isSameSite(parsed) && inVideoZone) {
+        // If user tapped a cross-origin <a> sitting inside/over a video player -> nuke it immediately
+        // UNLESS it is a legitimate labeled server/mirror link to a known video host!
+        if (state.blockPopunders && parsed && !isSameSite(parsed) && inVideoZone && !isLegitVideoMirrorLink) {
           evt.preventDefault();
           evt.stopImmediatePropagation();
           neutralizeTrapElement(anchor);
@@ -992,7 +1130,7 @@
           return;
         }
 
-        if (href && !isKnownPopunderOrAdUrl(href) && hasMeaningfulInteractiveContent(anchor) && !inVideoZone) {
+        if (href && !isKnownPopunderOrAdUrl(href) && hasMeaningfulInteractiveContent(anchor) && (!inVideoZone || isLegitVideoMirrorLink)) {
           if (parsed) {
             state.lastUserClickOnLegitLinkAt = Date.now();
             state.lastUserClickLinkHref = parsed.href;
@@ -1023,8 +1161,19 @@
         return;
       }
 
-      // Block ANY cross-origin link click inside a video player / embed iframe (both new-tab AND same-tab!)
-      if (parsed && !isSameSite(parsed) && (inVideoZone || (opensNewTab && !hasMeaningfulInteractiveContent(anchor)))) {
+      const isLegitVideoMirrorLink = Boolean(
+        parsed &&
+          isKnownVideoHostName(parsed.hostname) &&
+          hasMeaningfulInteractiveContent(anchor)
+      );
+
+      // Block ANY cross-origin link click inside a video player / embed iframe (except labeled video mirror links!)
+      if (
+        parsed &&
+        !isSameSite(parsed) &&
+        !isLegitVideoMirrorLink &&
+        (inVideoZone || (opensNewTab && !hasMeaningfulInteractiveContent(anchor)))
+      ) {
         evt.preventDefault();
         evt.stopImmediatePropagation();
         neutralizeTrapElement(anchor);
@@ -1199,35 +1348,102 @@
       };
     }
 
-    // 8D. Google IMA SDK VAST Stub
+    // 8D. Google IMA SDK VAST Stub (full AdGuard-parity API so players never throw on ViewMode/AdError/getAd)
     try {
       global.google = global.google || {};
       if (!global.google.ima) {
         const AdEventTypes = {
+          AD_BREAK_READY: "adBreakReady",
+          AD_BUFFERING: "adBuffering",
+          AD_METADATA: "adMetadata",
+          AD_PROGRESS: "adProgress",
           ALL_ADS_COMPLETED: "allAdsCompleted",
+          CLICK: "click",
           COMPLETE: "complete",
           CONTENT_PAUSE_REQUESTED: "contentPauseRequested",
           CONTENT_RESUME_REQUESTED: "contentResumeRequested",
+          DURATION_CHANGE: "durationChange",
+          FIRST_QUARTILE: "firstQuartile",
+          IMPRESSION: "impression",
+          INTERACTION: "interaction",
+          LINEAR_CHANGED: "linearChanged",
           LOADED: "loaded",
-          STARTED: "started",
+          LOG: "log",
+          MIDPOINT: "midpoint",
+          PAUSED: "paused",
+          RESUMED: "resumed",
+          SKIPPABLE_STATE_CHANGED: "skippableStateChanged",
           SKIPPED: "skipped",
+          STARTED: "started",
+          THIRD_QUARTILE: "thirdQuartile",
+          USER_CLOSE: "userClose",
+          VOLUME_CHANGED: "volumeChanged",
+          VOLUME_MUTED: "volumeMuted",
         };
         const AdsManagerLoadedEventTypes = { ADS_MANAGER_LOADED: "adsManagerLoaded" };
         const AdErrorEventTypes = { AD_ERROR: "adError" };
+        const ViewMode = { NORMAL: "normal", FULLSCREEN: "fullscreen" };
+        const UiElements = { AD_ATTRIBUTION: "adAttribution", COUNTDOWN: "countdown" };
+        const OmidAccessMode = { FULL: "full", DOMAIN: "domain", LIMITED: "limited" };
+
+        const fakeAd = {
+          getAdId: () => "",
+          getAdPodInfo: () => ({
+            getAdPosition: () => 1,
+            getMaxDuration: () => 0,
+            getPodIndex: () => 0,
+            getTimeOffset: () => 0,
+            getTotalAds: () => 0,
+            isBumper: () => false,
+          }),
+          getAdSystem: () => "",
+          getContentType: () => "",
+          getDescription: () => "",
+          getDuration: () => 0,
+          getHeight: () => 0,
+          getMediaUrl: () => "",
+          getMinSuggestedDuration: () => 0,
+          getSkipTimeOffset: () => -1,
+          getTitle: () => "",
+          getWidth: () => 0,
+          isLinear: () => true,
+          isSkippable: () => true,
+        };
 
         class FakeAdsManager {
           constructor() {
             this._listeners = {};
+            this._volume = 1;
           }
           addEventListener(type, cb) {
             (this._listeners[type] = this._listeners[type] || []).push(cb);
           }
-          removeEventListener() {}
+          removeEventListener(type, cb) {
+            if (!this._listeners[type]) return;
+            this._listeners[type] = this._listeners[type].filter((fn) => fn !== cb);
+          }
           init() {}
           resize() {}
-          setVolume() {}
+          collapse() {}
+          discardAdBreak() {}
+          pause() {}
+          resume() {}
+          skip() {}
+          updateAdsRenderingSettings() {}
+          isCustomClickTrackingUsed() {
+            return false;
+          }
+          isCustomPlaybackUsed() {
+            return false;
+          }
+          getAdSkippableState() {
+            return true;
+          }
+          setVolume(v) {
+            this._volume = typeof v === "number" ? v : 1;
+          }
           getVolume() {
-            return 1;
+            return this._volume;
           }
           getCuePoints() {
             return [];
@@ -1244,11 +1460,26 @@
           _emit(type) {
             for (const cb of this._listeners[type] || []) {
               try {
-                cb({ type, getAd: () => null });
+                cb({ type, getAd: () => fakeAd, getAdData: () => ({}) });
               } catch (_) {}
             }
           }
         }
+
+        const imaSettingsObj = {
+          setVpaidMode() {},
+          setLocale() {},
+          setPlayerType() {},
+          setPlayerVersion() {},
+          setAutoPlayAdBreaks() {},
+          setDisableCustomPlaybackForIOS10Plus() {},
+          setNumRedirects() {},
+          setSessionId() {},
+          setFeatureFlags() {},
+          setCookiesEnabled() {},
+          getLocale: () => "en",
+          getVpaidMode: () => 0,
+        };
 
         class FakeAdsLoader {
           constructor() {
@@ -1257,11 +1488,14 @@
           addEventListener(type, cb) {
             (this._listeners[type] = this._listeners[type] || []).push(cb);
           }
-          removeEventListener() {}
+          removeEventListener(type, cb) {
+            if (!this._listeners[type]) return;
+            this._listeners[type] = this._listeners[type].filter((fn) => fn !== cb);
+          }
           contentComplete() {}
           destroy() {}
           getSettings() {
-            return { setVpaidMode() {}, setLocale() {}, setPlayerType() {}, setPlayerVersion() {} };
+            return imaSettingsObj;
           }
           requestAds() {
             reportBlocked("antiAdBlock");
@@ -1278,18 +1512,35 @@
         }
 
         global.google.ima = {
+          VERSION: "3.600.0",
           AdDisplayContainer: class {
             initialize() {}
             destroy() {}
           },
           AdsLoader: FakeAdsLoader,
-          AdsRequest: class {},
+          AdsRequest: class {
+            setAdWillAutoPlay() {}
+            setAdWillPlayMuted() {}
+            setContinuousPlayback() {}
+          },
           AdsRenderingSettings: class {},
+          CompanionAdSelectionSettings: class {},
+          AdError: class {
+            getErrorCode() { return 0; }
+            getMessage() { return ""; }
+            getType() { return ""; }
+          },
           AdEvent: { Type: AdEventTypes },
           AdsManagerLoadedEvent: { Type: AdsManagerLoadedEventTypes },
           AdErrorEvent: { Type: AdErrorEventTypes },
-          ImaSdkSettings: { VpaidMode: { DISABLED: 0, ENABLED: 1, INSECURE: 2 } },
-          settings: { setVpaidMode() {}, setLocale() {}, setDisableCustomPlaybackForIOS10Plus() {} },
+          ViewMode,
+          UiElements,
+          OmidAccessMode,
+          ImaSdkSettings: {
+            VpaidMode: { DISABLED: 0, ENABLED: 1, INSECURE: 2 },
+            CompanionBackfillMode: { ALWAYS: "always", ON_MASTER_AD: "on_master_ad" },
+          },
+          settings: imaSettingsObj,
         };
       }
     } catch (_) {}
@@ -1355,14 +1606,35 @@
           reportBlocked("antiAdBlock");
           const isVast = VAST_XML_URL_RE.test(meta.url);
           const payload = isVast ? EMPTY_VAST_XML : "/* ok */ window.canRunAds = true;";
+          const contentType = isVast
+            ? "application/xml; charset=utf-8"
+            : "application/javascript; charset=utf-8";
           const xhr = this;
           nativeSetTimeout(() => {
             try {
+              let xmlDoc = null;
+              if (isVast && typeof global.DOMParser === "function") {
+                try {
+                  xmlDoc = new global.DOMParser().parseFromString(EMPTY_VAST_XML, "application/xml");
+                } catch (_) {}
+              }
               Object.defineProperty(xhr, "readyState", { value: 4, configurable: true });
               Object.defineProperty(xhr, "status", { value: 200, configurable: true });
               Object.defineProperty(xhr, "statusText", { value: "OK", configurable: true });
               Object.defineProperty(xhr, "responseText", { value: payload, configurable: true });
-              Object.defineProperty(xhr, "response", { value: payload, configurable: true });
+              Object.defineProperty(xhr, "responseXML", { value: xmlDoc, configurable: true });
+              Object.defineProperty(xhr, "response", {
+                value: xhr.responseType === "document" && xmlDoc ? xmlDoc : payload,
+                configurable: true,
+              });
+              Object.defineProperty(xhr, "getResponseHeader", {
+                value: (name) => (/^content-type$/i.test(String(name || "")) ? contentType : null),
+                configurable: true,
+              });
+              Object.defineProperty(xhr, "getAllResponseHeaders", {
+                value: () => `content-type: ${contentType}\r\n`,
+                configurable: true,
+              });
               if (typeof xhr.onreadystatechange === "function") xhr.onreadystatechange();
               if (typeof xhr.onload === "function") xhr.onload();
               if (typeof xhr.dispatchEvent === "function" && typeof global.Event === "function") {
@@ -1489,15 +1761,36 @@
   function isProtectedSiteChrome(el) {
     if (!el || el.nodeType !== 1) return true;
     const tag = (el.tagName || "").toUpperCase();
-    if (tag === "HTML" || tag === "BODY" || tag === "HEAD" || tag === "HEADER" || tag === "NAV" || tag === "FORM" || tag === "VIDEO") {
+    if (
+      tag === "HTML" ||
+      tag === "BODY" ||
+      tag === "HEAD" ||
+      tag === "HEADER" ||
+      tag === "NAV" ||
+      tag === "FORM" ||
+      tag === "VIDEO" ||
+      tag === "AUDIO" ||
+      tag === "IFRAME" ||
+      tag === "CANVAS" ||
+      tag === "SVG"
+    ) {
       return true;
     }
     const cls = typeof el.className === "string" ? el.className : "";
     const id = el.id || "";
-    if (/(?:^|\b)(?:site-logo|navbar-brand|brand-logo|search-bar|search-form|video-player|player-wrap)(?:\b|$)/i.test(cls + " " + id)) {
+    if (
+      /(?:^|\b)(?:site-logo|navbar-brand|brand-logo|search-bar|search-form|video-player|player-wrap|player-container|embed-responsive|video-embed|video-wrapper|jwplayer|video-js|plyr|artplayer|dplayer)(?:\b|$)/i.test(
+        cls + " " + id
+      )
+    ) {
       return true;
     }
-    if (el.querySelector && el.querySelector("video, input[type='search'], input[type='text'], form")) {
+    if (
+      el.querySelector &&
+      el.querySelector(
+        "video, audio, iframe, canvas, .jwplayer, .video-js, .plyr, .fluid_video_wrapper, .artplayer-app, .dplayer, input[type='search'], input[type='text'], form"
+      )
+    ) {
       return true;
     }
     return false;
@@ -1609,9 +1902,11 @@
 
       const parsed = parseUrlSafe(href);
       const isCrossOrigin = Boolean(parsed && /^https?:$/i.test(parsed.protocol) && !isSameSite(parsed));
-      const isKnownVideoHost = Boolean(parsed && STRICT_STREAMING_HOST_RE.test(parsed.hostname));
+      const isKnownVideoHost = Boolean(
+        parsed && (isKnownVideoHostName(parsed.hostname) || VIDEO_EMBED_PATH_RE.test(parsed.pathname))
+      );
 
-      // A) Cross-origin anchor containing an image/banner (NOT linking to one of the known video hosts)
+      // A) Cross-origin anchor containing an image/banner (NOT linking to a video host / embed path)
       if (isCrossOrigin && !isKnownVideoHost && img) {
         hideBannerNodeAndCollapseWrapper(a);
         continue;
@@ -1665,7 +1960,7 @@
         el.querySelector &&
           Array.from(el.querySelectorAll("a[href]")).some((lnk) => {
             const p = parseUrlSafe(lnk.href || (lnk.getAttribute && lnk.getAttribute("href")) || "");
-            return p && !isSameSite(p) && !STRICT_STREAMING_HOST_RE.test(p.hostname);
+            return p && !isSameSite(p) && !isKnownVideoHostName(p.hostname);
           })
       );
       const hasCloseTrigger = /(?:close|tutup|×|✕|✖)/i.test(text) && text.length < 80;
@@ -1676,23 +1971,29 @@
     }
 
     // 3. Eliminate standalone animated .gif / judol / wide-strip banner images (even without <a> wrapper)
+    //    Skip tiny <= 64x64 loading spinners/icons inside video players unless explicitly judol-named!
     const imgs = doc.querySelectorAll("img");
     for (const img of imgs) {
       if (!img || isProtectedSiteChrome(img)) continue;
       if (img.closest && img.closest("header, nav")) continue;
       const src = img.src || (img.getAttribute && (img.getAttribute("src") || img.getAttribute("data-src"))) || "";
       const alt = img.alt || (img.getAttribute && img.getAttribute("alt")) || "";
-      const isGifOrJudol = /\.gif(?:[?#]|$)/i.test(src) || JUDOL_KEYWORD_RE.test(`${src} ${alt}`);
+      const isJudol = JUDOL_KEYWORD_RE.test(`${src} ${alt}`);
+      const isGif = /\.gif(?:[?#]|$)/i.test(src);
       let isWideStrip = false;
+      let isTinySpinner = false;
       if (typeof img.getBoundingClientRect === "function") {
         try {
           const r = img.getBoundingClientRect();
+          if (r && r.width > 0 && r.height > 0 && r.width <= 64 && r.height <= 64) {
+            isTinySpinner = true;
+          }
           if (r && r.width >= 240 && r.height >= 28 && r.height <= 145 && r.width / r.height >= 2.7) {
             isWideStrip = true;
           }
         } catch (_) {}
       }
-      if (isGifOrJudol || isWideStrip) {
+      if (isJudol || isWideStrip || (isGif && !isTinySpinner)) {
         hideBannerNodeAndCollapseWrapper(img);
       }
     }

@@ -193,24 +193,6 @@
   },
   {
     "id": 12,
-    "priority": 9,
-    "action": {
-      "type": "redirect",
-      "redirect": {
-        "extensionPath": "/redirects/noop.js"
-      }
-    },
-    "condition": {
-      "urlFilter": "||vidara.to/api/heartbeat",
-      "resourceTypes": [
-        "xmlhttprequest",
-        "ping",
-        "other"
-      ]
-    }
-  },
-  {
-    "id": 13,
     "priority": 6,
     "action": {
       "type": "redirect",
@@ -227,7 +209,7 @@
     }
   },
   {
-    "id": 14,
+    "id": 13,
     "priority": 6,
     "action": {
       "type": "redirect",
@@ -244,7 +226,7 @@
     }
   },
   {
-    "id": 15,
+    "id": 14,
     "priority": 6,
     "action": {
       "type": "redirect",
@@ -261,7 +243,7 @@
     }
   },
   {
-    "id": 16,
+    "id": 15,
     "priority": 6,
     "action": {
       "type": "redirect",
@@ -278,7 +260,7 @@
     }
   },
   {
-    "id": 17,
+    "id": 16,
     "priority": 6,
     "action": {
       "type": "redirect",
@@ -295,7 +277,7 @@
     }
   },
   {
-    "id": 18,
+    "id": 17,
     "priority": 6,
     "action": {
       "type": "redirect",
@@ -312,7 +294,7 @@
     }
   },
   {
-    "id": 19,
+    "id": 18,
     "priority": 6,
     "action": {
       "type": "redirect",
@@ -329,7 +311,7 @@
     }
   },
   {
-    "id": 20,
+    "id": 19,
     "priority": 6,
     "action": {
       "type": "redirect",
@@ -346,7 +328,7 @@
     }
   },
   {
-    "id": 21,
+    "id": 20,
     "priority": 6,
     "action": {
       "type": "redirect",
@@ -363,7 +345,7 @@
     }
   },
   {
-    "id": 22,
+    "id": 21,
     "priority": 6,
     "action": {
       "type": "redirect",
@@ -380,7 +362,7 @@
     }
   },
   {
-    "id": 23,
+    "id": 22,
     "priority": 5,
     "action": {
       "type": "redirect",
@@ -397,7 +379,7 @@
     }
   },
   {
-    "id": 24,
+    "id": 23,
     "priority": 5,
     "action": {
       "type": "redirect",
@@ -414,7 +396,7 @@
     }
   },
   {
-    "id": 25,
+    "id": 24,
     "priority": 4,
     "action": {
       "type": "redirect",
@@ -427,6 +409,23 @@
       "resourceTypes": [
         "script",
         "xmlhttprequest"
+      ],
+      "domainType": "thirdParty"
+    }
+  },
+  {
+    "id": 25,
+    "priority": 5,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "extensionPath": "/redirects/1x1.gif"
+      }
+    },
+    "condition": {
+      "urlFilter": "||googlesyndication.com^",
+      "resourceTypes": [
+        "image"
       ],
       "domainType": "thirdParty"
     }
@@ -437,23 +436,6 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/1x1.gif"
-      }
-    },
-    "condition": {
-      "urlFilter": "||googlesyndication.com^",
-      "resourceTypes": [
-        "image"
-      ],
-      "domainType": "thirdParty"
-    }
-  },
-  {
-    "id": 27,
-    "priority": 5,
-    "action": {
-      "type": "redirect",
-      "redirect": {
         "extensionPath": "/redirects/noop.html"
       }
     },
@@ -466,7 +448,7 @@
     }
   },
   {
-    "id": 28,
+    "id": 27,
     "priority": 4,
     "action": {
       "type": "redirect",
@@ -479,6 +461,23 @@
       "resourceTypes": [
         "script",
         "xmlhttprequest"
+      ],
+      "domainType": "thirdParty"
+    }
+  },
+  {
+    "id": 28,
+    "priority": 5,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "extensionPath": "/redirects/1x1.gif"
+      }
+    },
+    "condition": {
+      "urlFilter": "||googleadservices.com^",
+      "resourceTypes": [
+        "image"
       ],
       "domainType": "thirdParty"
     }
@@ -489,23 +488,6 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/1x1.gif"
-      }
-    },
-    "condition": {
-      "urlFilter": "||googleadservices.com^",
-      "resourceTypes": [
-        "image"
-      ],
-      "domainType": "thirdParty"
-    }
-  },
-  {
-    "id": 30,
-    "priority": 5,
-    "action": {
-      "type": "redirect",
-      "redirect": {
         "extensionPath": "/redirects/noop.html"
       }
     },
@@ -518,7 +500,7 @@
     }
   },
   {
-    "id": 31,
+    "id": 30,
     "priority": 4,
     "action": {
       "type": "redirect",
@@ -536,7 +518,7 @@
     }
   },
   {
-    "id": 32,
+    "id": 31,
     "priority": 5,
     "action": {
       "type": "redirect",
@@ -553,7 +535,7 @@
     }
   },
   {
-    "id": 33,
+    "id": 32,
     "priority": 5,
     "action": {
       "type": "redirect",
@@ -570,7 +552,7 @@
     }
   },
   {
-    "id": 34,
+    "id": 33,
     "priority": 4,
     "action": {
       "type": "redirect",
@@ -580,6 +562,24 @@
     },
     "condition": {
       "urlFilter": "||adservice.google.com^",
+      "resourceTypes": [
+        "script",
+        "xmlhttprequest"
+      ],
+      "domainType": "thirdParty"
+    }
+  },
+  {
+    "id": 34,
+    "priority": 3,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "extensionPath": "/redirects/noop.js"
+      }
+    },
+    "condition": {
+      "urlFilter": "||popads.net^",
       "resourceTypes": [
         "script",
         "xmlhttprequest"
@@ -593,14 +593,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||popads.net^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -611,13 +610,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||popads.net^",
+      "urlFilter": "||popcash.net^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -628,14 +628,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||popcash.net^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -646,13 +645,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||popcash.net^",
+      "urlFilter": "||propellerads.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -663,14 +663,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||propellerads.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -681,13 +680,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||propellerads.com^",
+      "urlFilter": "||propellerclick.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -698,14 +698,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||propellerclick.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -716,13 +715,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||propellerclick.com^",
+      "urlFilter": "||monetag.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -733,14 +733,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||monetag.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -751,13 +750,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||monetag.com^",
+      "urlFilter": "||alwingulla.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -768,14 +768,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||alwingulla.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -786,13 +785,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||alwingulla.com^",
+      "urlFilter": "||dolohen.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -803,14 +803,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||dolohen.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -821,13 +820,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||dolohen.com^",
+      "urlFilter": "||glizauvo.net^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -838,14 +838,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||glizauvo.net^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -856,13 +855,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||glizauvo.net^",
+      "urlFilter": "||highcpmgate.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -873,14 +873,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||highcpmgate.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -891,13 +890,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||highcpmgate.com^",
+      "urlFilter": "||highcpmrevenuegate.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -908,14 +908,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||highcpmrevenuegate.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -926,13 +925,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||highcpmrevenuegate.com^",
+      "urlFilter": "||highperformanceformat.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -943,14 +943,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||highperformanceformat.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -961,13 +960,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||highperformanceformat.com^",
+      "urlFilter": "||topcreativeformat.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -978,14 +978,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||topcreativeformat.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -996,13 +995,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||topcreativeformat.com^",
+      "urlFilter": "||profitabledisplaynetwork.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1013,14 +1013,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||profitabledisplaynetwork.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1031,13 +1030,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||profitabledisplaynetwork.com^",
+      "urlFilter": "||profitablegatecpm.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1048,14 +1048,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||profitablegatecpm.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1066,13 +1065,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||profitablegatecpm.com^",
+      "urlFilter": "||adsterra.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1083,14 +1083,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||adsterra.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1101,13 +1100,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||adsterra.com^",
+      "urlFilter": "||adsterratools.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1118,14 +1118,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||adsterratools.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1136,13 +1135,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||adsterratools.com^",
+      "urlFilter": "||exoclick.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1153,14 +1153,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||exoclick.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1171,13 +1170,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||exoclick.com^",
+      "urlFilter": "||exosrv.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1188,14 +1188,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||exosrv.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1206,13 +1205,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||exosrv.com^",
+      "urlFilter": "||exdynsrv.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1223,14 +1223,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||exdynsrv.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1241,13 +1240,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||exdynsrv.com^",
+      "urlFilter": "||realsrv.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1258,14 +1258,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||realsrv.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1276,13 +1275,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||realsrv.com^",
+      "urlFilter": "||magsrv.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1293,14 +1293,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||magsrv.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1311,13 +1310,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||magsrv.com^",
+      "urlFilter": "||pemsrv.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1328,14 +1328,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||pemsrv.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1346,13 +1345,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||pemsrv.com^",
+      "urlFilter": "||juicyads.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1363,14 +1363,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||juicyads.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1381,13 +1380,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||juicyads.com^",
+      "urlFilter": "||hilltopads.net^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1398,14 +1398,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||hilltopads.net^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1416,13 +1415,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||hilltopads.net^",
+      "urlFilter": "||hilltopads.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1433,14 +1433,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||hilltopads.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1451,13 +1450,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||hilltopads.com^",
+      "urlFilter": "||clickadu.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1468,14 +1468,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||clickadu.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1486,13 +1485,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||clickadu.com^",
+      "urlFilter": "||clickadilla.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1503,14 +1503,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||clickadilla.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1521,13 +1520,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||clickadilla.com^",
+      "urlFilter": "||clickaine.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1538,14 +1538,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||clickaine.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1556,13 +1555,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||clickaine.com^",
+      "urlFilter": "||trafficstars.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1573,14 +1573,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||trafficstars.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1591,13 +1590,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||trafficstars.com^",
+      "urlFilter": "||trafficjunky.net^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1608,14 +1608,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||trafficjunky.net^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1626,13 +1625,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||trafficjunky.net^",
+      "urlFilter": "||trafficjunky.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1643,14 +1643,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||trafficjunky.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1661,13 +1660,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||trafficjunky.com^",
+      "urlFilter": "||trafficfactory.biz^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1678,14 +1678,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||trafficfactory.biz^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1696,13 +1695,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||trafficfactory.biz^",
+      "urlFilter": "||tsyndicate.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1713,14 +1713,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||tsyndicate.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1731,13 +1730,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||tsyndicate.com^",
+      "urlFilter": "||tsyndicate.net^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1748,14 +1748,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||tsyndicate.net^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1766,13 +1765,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||tsyndicate.net^",
+      "urlFilter": "||adcash.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1783,14 +1783,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||adcash.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1801,13 +1800,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||adcash.com^",
+      "urlFilter": "||acscdn.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1818,14 +1818,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||acscdn.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1836,13 +1835,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||acscdn.com^",
+      "urlFilter": "||acint.net^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1853,14 +1853,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||acint.net^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1871,13 +1870,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||acint.net^",
+      "urlFilter": "||admaven.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1888,14 +1888,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||admaven.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1906,13 +1905,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||admaven.com^",
+      "urlFilter": "||d1v1rtual.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1923,14 +1923,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||d1v1rtual.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1941,13 +1940,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||d1v1rtual.com^",
+      "urlFilter": "||galaksion.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1958,14 +1958,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||galaksion.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -1976,13 +1975,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||galaksion.com^",
+      "urlFilter": "||richads.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -1993,14 +1993,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||richads.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2011,13 +2010,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||richads.com^",
+      "urlFilter": "||rollerads.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2028,14 +2028,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||rollerads.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2046,13 +2045,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||rollerads.com^",
+      "urlFilter": "||evadav.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2063,14 +2063,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||evadav.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2081,13 +2080,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||evadav.com^",
+      "urlFilter": "||onclicka.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2098,14 +2098,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||onclicka.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2116,13 +2115,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||onclicka.com^",
+      "urlFilter": "||onclickalgo.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2133,14 +2133,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||onclickalgo.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2151,13 +2150,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||onclickalgo.com^",
+      "urlFilter": "||onclickmax.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2168,14 +2168,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||onclickmax.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2186,13 +2185,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||onclickmax.com^",
+      "urlFilter": "||onclickperformance.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2203,14 +2203,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||onclickperformance.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2221,13 +2220,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||onclickperformance.com^",
+      "urlFilter": "||pushground.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2238,14 +2238,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||pushground.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2256,13 +2255,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||pushground.com^",
+      "urlFilter": "||popmyads.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2273,14 +2273,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||popmyads.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2291,13 +2290,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||popmyads.com^",
+      "urlFilter": "||bidvertiser.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2308,14 +2308,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||bidvertiser.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2326,13 +2325,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||bidvertiser.com^",
+      "urlFilter": "||zeropark.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2343,14 +2343,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||zeropark.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2361,13 +2360,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||zeropark.com^",
+      "urlFilter": "||plugrush.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2378,14 +2378,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||plugrush.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2396,13 +2395,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||plugrush.com^",
+      "urlFilter": "||eroadvertising.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2413,14 +2413,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||eroadvertising.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2431,13 +2430,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||eroadvertising.com^",
+      "urlFilter": "||ero-advertising.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2448,14 +2448,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||ero-advertising.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2466,13 +2465,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||ero-advertising.com^",
+      "urlFilter": "||revenuehits.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2483,14 +2483,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||revenuehits.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2501,13 +2500,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||revenuehits.com^",
+      "urlFilter": "||adspyglass.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2518,14 +2518,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||adspyglass.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2536,13 +2535,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||adspyglass.com^",
+      "urlFilter": "||twinred.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2553,14 +2553,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||twinred.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2571,13 +2570,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||twinred.com^",
+      "urlFilter": "||doublepimp.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2588,14 +2588,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||doublepimp.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2606,13 +2605,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||doublepimp.com^",
+      "urlFilter": "||adtng.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2623,14 +2623,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||adtng.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2641,13 +2640,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||adtng.com^",
+      "urlFilter": "||adskeeper.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2658,14 +2658,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||adskeeper.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2676,13 +2675,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||adskeeper.com^",
+      "urlFilter": "||adskeeper.co.uk^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2693,14 +2693,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||adskeeper.co.uk^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2711,13 +2710,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||adskeeper.co.uk^",
+      "urlFilter": "||mgid.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2728,14 +2728,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||mgid.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2746,13 +2745,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||mgid.com^",
+      "urlFilter": "||notifpush.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2763,14 +2763,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||notifpush.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2781,13 +2780,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||notifpush.com^",
+      "urlFilter": "||pushame.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2798,14 +2798,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||pushame.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2816,13 +2815,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||pushame.com^",
+      "urlFilter": "||pushwelcome.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2833,14 +2833,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||pushwelcome.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2851,13 +2850,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||pushwelcome.com^",
+      "urlFilter": "||pushwhy.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2868,14 +2868,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||pushwhy.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2886,13 +2885,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||pushwhy.com^",
+      "urlFilter": "||pushlum.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2903,14 +2903,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||pushlum.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2921,13 +2920,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||pushlum.com^",
+      "urlFilter": "||inpagepush.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2938,14 +2938,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||inpagepush.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2956,13 +2955,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||inpagepush.com^",
+      "urlFilter": "||adsupply.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -2973,14 +2973,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||adsupply.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -2991,13 +2990,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||adsupply.com^",
+      "urlFilter": "||4dsply.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3008,14 +3008,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||4dsply.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3026,13 +3025,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||4dsply.com^",
+      "urlFilter": "||spotscenered.info^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3043,14 +3043,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||spotscenered.info^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3061,13 +3060,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||spotscenered.info^",
+      "urlFilter": "||xlivrdr.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3078,14 +3078,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||xlivrdr.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3096,13 +3095,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||xlivrdr.com^",
+      "urlFilter": "||xlirdr.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3113,14 +3113,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||xlirdr.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3131,13 +3130,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||xlirdr.com^",
+      "urlFilter": "||adnium.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3148,14 +3148,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||adnium.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3166,13 +3165,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||adnium.com^",
+      "urlFilter": "||adxpansion.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3183,14 +3183,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||adxpansion.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3201,13 +3200,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||adxpansion.com^",
+      "urlFilter": "||crakrevenue.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3218,14 +3218,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||crakrevenue.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3236,13 +3235,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||crakrevenue.com^",
+      "urlFilter": "||crackrevenue.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3253,14 +3253,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||crackrevenue.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3271,13 +3270,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||crackrevenue.com^",
+      "urlFilter": "||mndsrv.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3288,14 +3288,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||mndsrv.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3306,13 +3305,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||mndsrv.com^",
+      "urlFilter": "||betteradsystem.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3323,14 +3323,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||betteradsystem.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3341,13 +3340,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||betteradsystem.com^",
+      "urlFilter": "||brightonclick.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3358,14 +3358,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||brightonclick.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3376,13 +3375,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||brightonclick.com^",
+      "urlFilter": "||clkmon.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3393,14 +3393,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||clkmon.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3411,13 +3410,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||clkmon.com^",
+      "urlFilter": "||clksite.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3428,14 +3428,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||clksite.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3446,13 +3445,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||clksite.com^",
+      "urlFilter": "||clkrev.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3463,14 +3463,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||clkrev.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3481,13 +3480,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||clkrev.com^",
+      "urlFilter": "||deloplen.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3498,14 +3498,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||deloplen.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3516,13 +3515,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||deloplen.com^",
+      "urlFilter": "||dexpredict.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3533,14 +3533,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||dexpredict.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3551,13 +3550,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||dexpredict.com^",
+      "urlFilter": "||oclasrv.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3568,14 +3568,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||oclasrv.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3586,13 +3585,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||oclasrv.com^",
+      "urlFilter": "||onclasrv.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3603,14 +3603,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||onclasrv.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3621,13 +3620,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||onclasrv.com^",
+      "urlFilter": "||o333o.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3638,14 +3638,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||o333o.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3656,13 +3655,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||o333o.com^",
+      "urlFilter": "||pophitz.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3673,14 +3673,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||pophitz.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3691,13 +3690,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||pophitz.com^",
+      "urlFilter": "||popunderjs.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3708,14 +3708,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||popunderjs.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3726,13 +3725,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||popunderjs.com^",
+      "urlFilter": "||popundertotal.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3743,14 +3743,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||popundertotal.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3761,13 +3760,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||popundertotal.com^",
+      "urlFilter": "||puhtml.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3778,14 +3778,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||puhtml.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3796,13 +3795,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||puhtml.com^",
+      "urlFilter": "||pushance.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3813,14 +3813,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||pushance.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3831,13 +3830,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||pushance.com^",
+      "urlFilter": "||rtmark.net^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3848,14 +3848,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||rtmark.net^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3866,13 +3865,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||rtmark.net^",
+      "urlFilter": "||tpopunder.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3883,14 +3883,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||tpopunder.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3901,13 +3900,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||tpopunder.com^",
+      "urlFilter": "||voluumtrk.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3918,14 +3918,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||voluumtrk.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3936,13 +3935,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||voluumtrk.com^",
+      "urlFilter": "||voluumtrk2.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3953,14 +3953,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||voluumtrk2.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -3971,13 +3970,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||voluumtrk2.com^",
+      "urlFilter": "||wpadmngr.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -3988,14 +3988,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||wpadmngr.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -4006,13 +4005,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||wpadmngr.com^",
+      "urlFilter": "||zpush.biz^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -4023,14 +4023,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||zpush.biz^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -4041,13 +4040,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||zpush.biz^",
+      "urlFilter": "||getadmiral.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -4058,14 +4058,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||getadmiral.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -4076,13 +4075,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||getadmiral.com^",
+      "urlFilter": "||admiral.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -4093,14 +4093,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||admiral.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -4111,13 +4110,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||admiral.com^",
+      "urlFilter": "||addefend.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -4128,14 +4128,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||addefend.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -4146,13 +4145,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||addefend.com^",
+      "urlFilter": "||blockthrough.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -4163,14 +4163,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||blockthrough.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -4181,13 +4180,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||blockthrough.com^",
+      "urlFilter": "||btloader.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -4198,14 +4198,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||btloader.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -4216,13 +4215,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||btloader.com^",
+      "urlFilter": "||fundingchoicesmessages.google.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -4233,14 +4233,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||fundingchoicesmessages.google.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -4251,13 +4250,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||fundingchoicesmessages.google.com^",
+      "urlFilter": "||fuckadblock.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -4268,14 +4268,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||fuckadblock.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -4286,13 +4285,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||fuckadblock.com^",
+      "urlFilter": "||blockadblock.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -4303,14 +4303,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||blockadblock.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -4321,13 +4320,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||blockadblock.com^",
+      "urlFilter": "||detectadblock.com^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -4338,14 +4338,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||detectadblock.com^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -4356,13 +4355,14 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
+        "extensionPath": "/redirects/noop.js"
       }
     },
     "condition": {
-      "urlFilter": "||detectadblock.com^",
+      "urlFilter": "||antiblock.org^",
       "resourceTypes": [
-        "sub_frame"
+        "script",
+        "xmlhttprequest"
       ],
       "domainType": "thirdParty"
     }
@@ -4373,14 +4373,13 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.js"
+        "extensionPath": "/redirects/noop.html"
       }
     },
     "condition": {
       "urlFilter": "||antiblock.org^",
       "resourceTypes": [
-        "script",
-        "xmlhttprequest"
+        "sub_frame"
       ],
       "domainType": "thirdParty"
     }
@@ -4391,23 +4390,6 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "extensionPath": "/redirects/noop.html"
-      }
-    },
-    "condition": {
-      "urlFilter": "||antiblock.org^",
-      "resourceTypes": [
-        "sub_frame"
-      ],
-      "domainType": "thirdParty"
-    }
-  },
-  {
-    "id": 253,
-    "priority": 3,
-    "action": {
-      "type": "redirect",
-      "redirect": {
         "extensionPath": "/redirects/noop.js"
       }
     },
@@ -4421,7 +4403,7 @@
     }
   },
   {
-    "id": 254,
+    "id": 253,
     "priority": 3,
     "action": {
       "type": "redirect",
@@ -4438,7 +4420,7 @@
     }
   },
   {
-    "id": 255,
+    "id": 254,
     "priority": 3,
     "action": {
       "type": "redirect",
@@ -4456,7 +4438,7 @@
     }
   },
   {
-    "id": 256,
+    "id": 255,
     "priority": 3,
     "action": {
       "type": "redirect",

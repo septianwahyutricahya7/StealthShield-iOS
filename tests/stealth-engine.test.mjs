@@ -761,3 +761,158 @@ test("v3.2 eliminates stacked judol/slot banners and floating [X CLOSE] popups w
   assert.equal(legitVideoCard.style.display, "block", "Legitimate same-site video card MUST remain visible");
   assert.notEqual(legitThumb.style.display, "none", "Legitimate 16:9 video thumbnail MUST remain visible");
 });
+
+test("v3.3 never breaks video playback: preserves player overlays, .click/.top embed iframes, bundled Play handlers, IMA ViewMode, VAST responseXML, and HLS streams", async () => {
+  const env = createBrowserSandbox({ href: "https://simontokreal.com/watch/demo", hasVideo: true });
+
+  // 1. Transparent JWPlayer / Video.js / Plyr click-to-play overlays (z-index >= 10, transparent bg) MUST NOT be hidden!
+  const jwPlayOverlay = env.makeElement("DIV", {
+    style: {
+      position: "absolute",
+      zIndex: 20,
+      opacity: 1,
+      backgroundColor: "transparent",
+      display: "block",
+    },
+    rect: { left: 0, top: 50, right: 390, bottom: 270, width: 390, height: 220 },
+  });
+  jwPlayOverlay.className = "jw-display jw-reset";
+
+  const svgPlayIcon = env.makeElement("SVG", {});
+  const customPlayLayer = env.makeElement("DIV", {
+    attrs: { role: "button" },
+    children: [svgPlayIcon],
+    style: {
+      position: "absolute",
+      zIndex: 100,
+      opacity: 1,
+      backgroundColor: "rgba(0, 0, 0, 0)",
+      display: "block",
+    },
+    rect: { left: 0, top: 50, right: 390, bottom: 270, width: 390, height: 220 },
+  });
+
+  env.elements.push(jwPlayOverlay, customPlayLayer);
+  env.controller.sweepVideoOverlays();
+  assert.equal(jwPlayOverlay.style.display, "block", "JWPlayer transparent play overlay must NEVER be hidden");
+  assert.equal(customPlayLayer.style.display, "block", "Role=button SVG play layer must NEVER be hidden");
+
+  // 2. Dynamically injected video embed iframes on .click / .top / .xyz MUST NOT be dropped!
+  const node = new env.sandbox.Node();
+  const vickuyIframe = env.makeElement("IFRAME", {
+    src: "https://vickuy.click/e/abc12345",
+    attrs: { allowfullscreen: "true" },
+  });
+  vickuyIframe.hasAttribute = (k) => k === "allowfullscreen";
+  const senangIframe = env.makeElement("IFRAME", {
+    src: "https://senang.top/v/xyz98765",
+  });
+  const unknownMirrorIframe = env.makeElement("IFRAME", {
+    src: "https://newmirror-cdn.xyz/embed/video99",
+  });
+  const adIframe = env.makeElement("IFRAME", {
+    src: "https://syndication.exoclick.com/ads-iframe-display.php?idzone=123",
+  });
+
+  node.appendChild(vickuyIframe);
+  node.appendChild(senangIframe);
+  node.appendChild(unknownMirrorIframe);
+  node.appendChild(adIframe);
+
+  assert.equal(env.appendedNodes.length, 3, "All 3 video embed iframes must be allowed while ExoClick ad iframe is blocked");
+  assert.ok(env.appendedNodes.includes(vickuyIframe));
+  assert.ok(env.appendedNodes.includes(senangIframe));
+  assert.ok(env.appendedNodes.includes(unknownMirrorIframe));
+  assert.ok(!env.appendedNodes.includes(adIframe));
+
+  // 3. Bundled Play button click listener that calls BOTH window.open() and video.play() MUST register!
+  const et = new env.sandbox.EventTarget();
+  let videoStarted = false;
+  const bundledPlayHandler = function () {
+    env.sandbox.open("https://cdn.popads.net/click?zone=1", "_blank");
+    // video.play() simulation
+    const video = { play() { videoStarted = true; } };
+    video.play();
+  };
+  et.addEventListener("click", bundledPlayHandler);
+  const registeredClickHandlers = env.eventListeners.get("et:click") || [];
+  assert.equal(registeredClickHandlers.length, 1, "Bundled video Play click handler must NOT be dropped");
+  registeredClickHandlers[0]();
+  assert.equal(videoStarted, true, "video.play() inside bundled handler must execute");
+  assert.equal(env.realOpenedUrls.length, 0, "window.open() popunder inside bundled handler must STILL be blocked");
+
+  // 4. Google IMA stub must expose ViewMode.NORMAL/FULLSCREEN and safe getAd() without throwing
+  const ima = env.sandbox.google.ima;
+  assert.equal(ima.ViewMode.NORMAL, "normal");
+  assert.equal(ima.ViewMode.FULLSCREEN, "fullscreen");
+  await new Promise((resolve, reject) => {
+    const loader = new ima.AdsLoader();
+    loader.addEventListener(ima.AdsManagerLoadedEvent.Type.ADS_MANAGER_LOADED, (evt) => {
+      const mgr = evt.getAdsManager();
+      mgr.init(640, 360, ima.ViewMode.NORMAL);
+      mgr.addEventListener(ima.AdEvent.Type.CONTENT_RESUME_REQUESTED, (adEvt) => {
+        assert.equal(typeof adEvt.getAd().isLinear, "function");
+        resolve();
+      });
+      mgr.start();
+    });
+    loader.requestAds();
+    setTimeout(() => reject(new Error("IMA ViewMode init/start failed")), 500);
+  });
+
+  // 5. XMLHttpRequest VAST spoof provides getResponseHeader("content-type") and status 200
+  await new Promise((resolve, reject) => {
+    const xhr = new env.sandbox.XMLHttpRequest();
+    xhr.onload = () => {
+      try {
+        assert.equal(xhr.status, 200);
+        assert.ok(xhr.responseText.includes('<VAST version="3.0"></VAST>'));
+        assert.ok(xhr.getResponseHeader("content-type").includes("application/xml"));
+        resolve();
+      } catch (err) {
+        reject(err);
+      }
+    };
+    xhr.open("GET", "https://ads.example.net/vast.xml");
+    xhr.send();
+  });
+
+  // 6. Media stream URLs (.m3u8 / .mp4) are NEVER classified as ad/bait probes
+  assert.equal(env.controller.isAdOrBaitScriptUrl("https://cdn.vidara.to/hls/ads/master.m3u8"), false);
+  assert.equal(env.controller.isKnownPopunderOrAdUrl("https://edge1.mirror.xyz/stream/video.mp4"), false);
+
+  // 7. sweepStreamingBannerAds NEVER hides containers wrapping <iframe> players or small loading .gif spinners
+  const embedIframe = env.makeElement("IFRAME", { src: "https://vidara.to/e/demo123" });
+  const stickyPlayerBox = env.makeElement("DIV", {
+    textContent: "Close",
+    children: [embedIframe],
+    style: { position: "fixed", zIndex: 100, display: "block" },
+  });
+  stickyPlayerBox.querySelector = (sel) => (sel.includes("iframe") ? embedIframe : null);
+  const tinySpinnerGif = env.makeElement("IMG", {
+    src: "https://simontokreal.com/assets/loading.gif",
+    rect: { left: 170, top: 140, right: 202, bottom: 172, width: 32, height: 32 },
+    style: { display: "block" },
+  });
+  const mirrorCardImg = env.makeElement("IMG", {
+    src: "https://streamwish.to/thumbs/vid1.jpg",
+    rect: { left: 10, top: 300, right: 190, bottom: 400, width: 180, height: 100 },
+  });
+  const mirrorCardLink = env.makeElement("A", {
+    href: "https://streamwish.to/e/abc123",
+    textContent: "Server 2 HD",
+    children: [mirrorCardImg],
+    style: { display: "block" },
+  });
+
+  env.elements.push(embedIframe, stickyPlayerBox, tinySpinnerGif, mirrorCardImg, mirrorCardLink);
+  env.controller.sweepStreamingBannerAds();
+  assert.equal(stickyPlayerBox.style.display, "block", "Container wrapping an <iframe> player must NEVER be hidden");
+  assert.equal(tinySpinnerGif.style.display, "block", "Small 32x32 loading spinner GIF must NEVER be hidden");
+  assert.equal(mirrorCardLink.style.display, "block", "Link to legitimate video embed host (streamwish.to/e/...) must remain visible");
+
+  // 8. Mirror-to-mirror location.replace inside embed host (playmogo.com -> vide0.net) is allowed
+  const embedEnv = createBrowserSandbox({ href: "https://playmogo.com/e/dood888", hasVideo: false });
+  embedEnv.sandbox.location.replace("https://vide0.net/e/dood888");
+  assert.equal(embedEnv.realLocationRedirects.length, 1, "Embed mirror handoff to vide0.net must be allowed");
+});

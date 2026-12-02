@@ -166,9 +166,6 @@ export function buildDnrRules(extraPopunderDomains = []) {
   pushRedirect("||fwmrm.net/", "/redirects/vast.xml", ["xmlhttprequest", "other"], 8, "thirdParty");
   pushRedirect("vast.xml", "/redirects/vast.xml", ["xmlhttprequest", "other"], 7, "thirdParty");
 
-  // 2B. Site-specific tracker/heartbeat stealth 200 OK redirects (vidara.to / uAssets)
-  pushRedirect("||vidara.to/api/heartbeat", "/redirects/noop.js", ["xmlhttprequest", "ping", "other"], 9, null);
-
   // 3. Ad-detection bait script paths -> 200 OK noop.js
   for (const baitPath of [
     "/ads.js",
@@ -192,20 +189,29 @@ export function buildDnrRules(extraPopunderDomains = []) {
     pushRedirect(`||${adDom}^`, "/redirects/noop.js", ["script", "xmlhttprequest"], 4, "thirdParty");
   }
 
-  // 5. All popunder, streaming ad & anti-adblock SaaS domains -> 200 OK noop.js & noop.html!
+  // 5. Curated popunder, streaming ad & anti-adblock SaaS domains -> 200 OK noop.js & noop.html!
   const seen = new Set();
-  const allDomains = [...POPUNDER_AND_AD_SCRIPT_DOMAINS, ...extraPopunderDomains];
-
-  // Safari DNR static ruleset limit is 30,000 rules; cap cleanly at 2,500 domains (5,000 rules)
-  const MAX_DOMAINS = 2500;
-  for (const raw of allDomains) {
-    if (seen.size >= MAX_DOMAINS) break;
+  for (const raw of POPUNDER_AND_AD_SCRIPT_DOMAINS) {
     const domain = String(raw || "").trim().toLowerCase();
     if (!domain || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain) || seen.has(domain)) continue;
     seen.add(domain);
 
     pushRedirect(`||${domain}^`, "/redirects/noop.js", ["script", "xmlhttprequest"], 3, "thirdParty");
     pushRedirect(`||${domain}^`, "/redirects/noop.html", ["sub_frame"], 3, "thirdParty");
+  }
+
+  // 6. External synced popup domains (HaGeZi / AdGuard):
+  //    ONLY redirect third-party `script` (NEVER `sub_frame` or `xmlhttprequest`!)
+  //    so a false-positive video embed host or HLS CDN in an upstream list NEVER turns
+  //    a video player iframe blank or corrupts `.m3u8`/`.ts` stream XHR calls!
+  const MAX_DOMAINS = 2500;
+  for (const raw of extraPopunderDomains) {
+    if (seen.size >= MAX_DOMAINS) break;
+    const domain = String(raw || "").trim().toLowerCase();
+    if (!domain || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain) || seen.has(domain)) continue;
+    seen.add(domain);
+
+    pushRedirect(`||${domain}^`, "/redirects/noop.js", ["script"], 2, "thirdParty");
   }
 
   return rules;
