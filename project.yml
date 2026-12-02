@@ -69,6 +69,10 @@ targets:
         excludes:
           - "Resources/**"
       - path: SafariWebExtension/Resources
+        excludes:
+          - "images/**"
+        buildPhase: resources
+      - path: SafariWebExtension/Resources/images
         buildPhase: resources
         type: folder
       - path: ContentBlockerExtension/blockerList.json
