@@ -16,6 +16,7 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
+    GENERATE_INFOPLIST_FILE: NO
 
 targets:
   StealthShieldApp:
@@ -24,17 +25,18 @@ targets:
     deploymentTarget: "16.0"
     sources:
       - path: StealthShieldApp
+        excludes:
+          - "Info.plist"
+          - "*.entitlements"
       - path: Shared
       - path: ContentBlockerExtension/blockerList.json
         buildPhase: resources
-    info:
-      path: StealthShieldApp/Info.plist
-    entitlements:
-      path: StealthShieldApp/StealthShieldApp.entitlements
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.stealthshield.app
         PRODUCT_NAME: StealthShield
+        INFOPLIST_FILE: StealthShieldApp/Info.plist
+        CODE_SIGN_ENTITLEMENTS: StealthShieldApp/StealthShieldApp.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     dependencies:
@@ -49,15 +51,16 @@ targets:
     deploymentTarget: "16.0"
     sources:
       - path: ContentBlockerExtension
+        excludes:
+          - "Info.plist"
+          - "*.entitlements"
       - path: Shared/ShieldConfig.swift
-    info:
-      path: ContentBlockerExtension/Info.plist
-    entitlements:
-      path: ContentBlockerExtension/ContentBlockerExtension.entitlements
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.stealthshield.app.ContentBlocker
         PRODUCT_NAME: StealthShieldContentBlocker
+        INFOPLIST_FILE: ContentBlockerExtension/Info.plist
+        CODE_SIGN_ENTITLEMENTS: ContentBlockerExtension/ContentBlockerExtension.entitlements
         SKIP_INSTALL: YES
 
   SafariWebExtension:
@@ -68,6 +71,8 @@ targets:
       - path: SafariWebExtension
         excludes:
           - "Resources/**"
+          - "Info.plist"
+          - "*.entitlements"
       - path: SafariWebExtension/Resources
         excludes:
           - "images/**"
@@ -79,14 +84,12 @@ targets:
         buildPhase: resources
       - path: Shared/ShieldConfig.swift
       - path: Shared/RuleCompiler.swift
-    info:
-      path: SafariWebExtension/Info.plist
-    entitlements:
-      path: SafariWebExtension/SafariWebExtension.entitlements
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.stealthshield.app.WebExtension
         PRODUCT_NAME: StealthShieldWebExtension
+        INFOPLIST_FILE: SafariWebExtension/Info.plist
+        CODE_SIGN_ENTITLEMENTS: SafariWebExtension/SafariWebExtension.entitlements
         SKIP_INSTALL: YES
         OTHER_LDFLAGS:
           - "-framework"

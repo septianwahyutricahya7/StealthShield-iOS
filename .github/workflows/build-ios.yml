@@ -43,6 +43,13 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
+      - name: Verify Embedded Extensions Info.plist & Manifest
+        run: |
+          APP="build/Build/Products/Release-iphoneos/StealthShield.app"
+          /usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPointIdentifier" "$APP/PlugIns/StealthShieldContentBlocker.appex/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPointIdentifier" "$APP/PlugIns/StealthShieldWebExtension.appex/Info.plist"
+          test -f "$APP/PlugIns/StealthShieldWebExtension.appex/manifest.json"
+
       - name: Package IPA
         run: |
           mkdir -p Payload
