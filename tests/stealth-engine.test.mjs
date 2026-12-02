@@ -80,11 +80,22 @@ function createBrowserSandbox({ href = "https://streamhub.example/watch/123", ha
         if (sel.includes("video") && this._children.some((c) => c.tagName === "VIDEO")) {
           return this._children.find((c) => c.tagName === "VIDEO");
         }
+        if (sel.includes("img") && this._children.some((c) => c.tagName === "IMG")) {
+          return this._children.find((c) => c.tagName === "IMG");
+        }
         return null;
       },
+      querySelectorAll(sel) {
+        if (sel.includes("a")) {
+          return this._children.filter((c) => c.tagName === "A");
+        }
+        return [];
+      },
       closest(sel) {
-        if (sel.includes("a") && this.tagName === "A") return this;
-        if (sel.includes("video") && this.tagName === "VIDEO") return this;
+        const tokens = sel.split(",").map((s) => s.trim().toUpperCase());
+        if (tokens.some((t) => t === this.tagName || t.startsWith(this.tagName + "["))) {
+          return this;
+        }
         return null;
       },
     };
@@ -669,4 +680,84 @@ test("v3.1 dedicated 7-site streaming profile (simontokreal, xgemoy, bokeptoket,
   const portalEnv = createBrowserSandbox({ href: "https://simontokreal.com/watch/1", hasVideo: false });
   portalEnv.sandbox.location.assign("https://playmogo.com/e/video123");
   assert.equal(portalEnv.realLocationRedirects.length, 1, "Portal -> known video host handoff must remain functional");
+});
+
+test("v3.2 eliminates stacked judol/slot banners and floating [X CLOSE] popups while keeping legitimate video cards intact", () => {
+  const env = createBrowserSandbox({ href: "https://simontokreal.com/", hasVideo: false });
+
+  // 1. Stacked wide horizontal gambling GIF banner (like KokoHoki / PentaSlot / Indo666 / Cina777 / Ratu89 / Barges88)
+  const judolImg = env.makeElement("IMG", {
+    src: "https://cdn-promo.example/banners/pentaslot-gacor.gif",
+    rect: { left: 8, top: 120, right: 382, bottom: 185, width: 374, height: 65 },
+  });
+  const judolBannerLink = env.makeElement("A", {
+    href: "https://pentaslot88.xyz/daftar",
+    target: "_blank",
+    children: [judolImg],
+  });
+
+  // 2. First-party redirected wide strip banner (no external domain, wide strip ratio > 2.7)
+  const firstPartyStripImg = env.makeElement("IMG", {
+    src: "https://simontokreal.com/wp-content/uploads/promo-wide.webp",
+    rect: { left: 8, top: 190, right: 382, bottom: 250, width: 374, height: 60 },
+  });
+  const firstPartyStripLink = env.makeElement("A", {
+    href: "https://simontokreal.com/go/ratu89",
+    target: "_blank",
+    children: [firstPartyStripImg],
+  });
+
+  // 3. Floating bottom-center [X CLOSE] slot popup (position: fixed, opaque, high z-index)
+  const popupImg = env.makeElement("IMG", {
+    src: "https://cdn-promo.example/slot-mahjong-wd.gif",
+    rect: { left: 30, top: 520, right: 360, bottom: 680, width: 330, height: 160 },
+  });
+  const popupLink = env.makeElement("A", {
+    href: "https://slotgacor777.top/register",
+    target: "_blank",
+    children: [popupImg],
+  });
+  const floatingClosePopup = env.makeElement("DIV", {
+    textContent: "X CLOSE",
+    children: [popupLink, popupImg],
+    style: {
+      position: "fixed",
+      zIndex: 9999,
+      opacity: 1,
+      backgroundColor: "rgb(0, 0, 0)",
+      display: "block",
+    },
+  });
+
+  // 4. Legitimate 16:9 same-site video card thumbnail (MUST NOT be hidden!)
+  const legitThumb = env.makeElement("IMG", {
+    src: "https://simontokreal.com/uploads/thumb-video-1.jpg",
+    rect: { left: 8, top: 400, right: 190, bottom: 502, width: 182, height: 102 },
+  });
+  const legitVideoCard = env.makeElement("A", {
+    href: "https://simontokreal.com/watch/video-terbaru-1",
+    textContent: "Video Terbaru HD 09:01",
+    children: [legitThumb],
+    style: { display: "block" },
+  });
+
+  env.elements.push(
+    judolImg,
+    judolBannerLink,
+    firstPartyStripImg,
+    firstPartyStripLink,
+    popupImg,
+    popupLink,
+    floatingClosePopup,
+    legitThumb,
+    legitVideoCard
+  );
+
+  env.controller.sweepStreamingBannerAds();
+
+  assert.equal(judolBannerLink.style.display, "none", "Cross-origin judol GIF banner must be hidden");
+  assert.equal(firstPartyStripLink.style.display, "none", "First-party /go/ wide strip banner must be hidden");
+  assert.equal(floatingClosePopup.style.display, "none", "Floating [X CLOSE] slot popup must be hidden");
+  assert.equal(legitVideoCard.style.display, "block", "Legitimate same-site video card MUST remain visible");
+  assert.notEqual(legitThumb.style.display, "none", "Legitimate 16:9 video thumbnail MUST remain visible");
 });

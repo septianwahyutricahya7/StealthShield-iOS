@@ -1477,6 +1477,228 @@
   }
 
   // =========================================================================
+  // 9B. STREAMING JUDOL / SLOT BANNER & FLOATING POPUP ELIMINATOR (v3.2)
+  //     Scoped strictly to the 7 streaming portals & DoodStream/Vidara hosts so
+  //     general websites never suffer false positives or anti-adblock bait triggers.
+  // =========================================================================
+  const JUDOL_KEYWORD_RE = /(?:slot|gacor|togel|judol|casino|poker|maxwin|wede|depo|hoki|toto|sabung|bola88|pragmatic|pgsoft|mahjong\s*ways|indo666|cina777|ratu89|pentaslot|kokohoki|barges88|daftar\s*vip|rtp\s*live|jp\s*paus|iklan|banner[-_]?ad|promo[-_]?slot)/i;
+  const AD_REDIRECT_PATH_RE = /(?:\/(?:go|out|click|clk|redirect|redir|aff|promo|banner|iklan|ads?|sponsor|link)\/|[?&](?:ref|aff|aff_id|subid|zoneid|banner|clickid)=)/i;
+  const GIF_OR_BANNER_IMG_RE = /(?:\.gif(?:[?#]|$)|banner|iklan|slot|gacor|promo|728x90|468x60|320x50|320x100|300x250|300x100|970x90)/i;
+  const CLOSE_BTN_TEXT_RE = /^(?:x|×|✕|✖|close|tutup|lewati|skip)$/i;
+
+  function isProtectedSiteChrome(el) {
+    if (!el || el.nodeType !== 1) return true;
+    const tag = (el.tagName || "").toUpperCase();
+    if (tag === "HTML" || tag === "BODY" || tag === "HEAD" || tag === "HEADER" || tag === "NAV" || tag === "FORM" || tag === "VIDEO") {
+      return true;
+    }
+    const cls = typeof el.className === "string" ? el.className : "";
+    const id = el.id || "";
+    if (/(?:^|\b)(?:site-logo|navbar-brand|brand-logo|search-bar|search-form|video-player|player-wrap)(?:\b|$)/i.test(cls + " " + id)) {
+      return true;
+    }
+    if (el.querySelector && el.querySelector("video, input[type='search'], input[type='text'], form")) {
+      return true;
+    }
+    return false;
+  }
+
+  function hideBannerNodeAndCollapseWrapper(el) {
+    if (!el || isProtectedSiteChrome(el)) return;
+    try {
+      if (el.style && el.style.display === "none") return;
+      el.style.setProperty("display", "none", "important");
+      el.style.setProperty("visibility", "hidden", "important");
+      el.style.setProperty("height", "0", "important");
+      el.style.setProperty("min-height", "0", "important");
+      el.style.setProperty("margin", "0", "important");
+      el.style.setProperty("padding", "0", "important");
+      el.style.setProperty("overflow", "hidden", "important");
+      reportBlocked("overlay");
+
+      // Collapse immediate wrapper if it only contains hidden banner elements (eliminates black gaps!)
+      const parent = el.parentElement;
+      if (parent && !isProtectedSiteChrome(parent) && parent.children && parent.children.length > 0 && parent.children.length <= 12) {
+        let hasVisibleRealChild = false;
+        for (const ch of parent.children) {
+          if (ch === el) continue;
+          const chTag = (ch.tagName || "").toUpperCase();
+          if (chTag === "SCRIPT" || chTag === "STYLE") continue;
+          let st;
+          try {
+            st = global.getComputedStyle(ch);
+          } catch (_) {}
+          if (st && st.display === "none") continue;
+          const txt = (ch.textContent || "").trim();
+          if (CLOSE_BTN_TEXT_RE.test(txt)) continue;
+          hasVisibleRealChild = true;
+          break;
+        }
+        if (!hasVisibleRealChild) {
+          parent.style.setProperty("display", "none", "important");
+          parent.style.setProperty("margin", "0", "important");
+          parent.style.setProperty("padding", "0", "important");
+        }
+      }
+    } catch (_) {}
+  }
+
+  function injectStreamingCosmeticStyles() {
+    if (!isActive() || !isOnStrictStreamingHost()) return;
+    const doc = global.document;
+    if (!doc || !doc.createElement) return;
+    const styleId = "ss-stream-clean-v32";
+    if (doc.getElementById && doc.getElementById(styleId)) return;
+
+    const css = [
+      ".ad-download-box",
+      "[class*='iklan']",
+      "[id*='iklan']",
+      "[class*='float-ad']",
+      "[id*='float-ad']",
+      "[class*='floating-ad']",
+      "[id*='floating-ad']",
+      "[class*='sticky-ad']",
+      "[id*='sticky-ad']",
+      "[class*='popup-ad']",
+      "[id*='popup-ad']",
+      "[class*='banner-ad']",
+      "[id*='banner-ad']",
+      "[class*='ads-banner']",
+      "[id*='ads-banner']",
+      "[class*='slot-banner']",
+      "[class*='banner-top']",
+      "[class*='banner-bottom']",
+      "[class*='banner-float']",
+      "a[target='_blank'] > img[src$='.gif']",
+      "a[target='_blank'][rel*='nofollow'] > img[src*='.gif']",
+      "a[target='_blank'][rel*='sponsored'] > img",
+    ].join(", ") + " { display: none !important; visibility: hidden !important; height: 0 !important; margin: 0 !important; padding: 0 !important; pointer-events: none !important; }";
+
+    try {
+      const style = doc.createElement("style");
+      style.id = styleId;
+      style.textContent = css;
+      const mount = doc.head || doc.documentElement;
+      if (mount && typeof mount.appendChild === "function") {
+        mount.appendChild(style);
+      }
+    } catch (_) {}
+  }
+
+  function sweepStreamingBannerAds() {
+    if (!isActive() || !isOnStrictStreamingHost()) return;
+    const doc = global.document;
+    if (!doc || !doc.body || !doc.querySelectorAll) return;
+
+    injectStreamingCosmeticStyles();
+
+    // 1. Eliminate ALL cross-origin / judol / GIF / wide-strip image banner anchors
+    const anchors = doc.querySelectorAll("a");
+    for (const a of anchors) {
+      if (!a || isProtectedSiteChrome(a)) continue;
+      if (a.closest && a.closest("header, nav")) continue;
+
+      const href = a.href || (a.getAttribute && a.getAttribute("href")) || "";
+      const rel = ((a.rel || (a.getAttribute && a.getAttribute("rel")) || "") + "").toLowerCase();
+      const targetAttr = ((a.target || (a.getAttribute && a.getAttribute("target")) || "") + "").toLowerCase();
+      const img = a.querySelector ? a.querySelector("img, picture, gif, canvas") : null;
+      const imgSrc = img ? (img.src || (img.getAttribute && (img.getAttribute("src") || img.getAttribute("data-src"))) || "") : "";
+      const imgAlt = img ? (img.alt || (img.getAttribute && img.getAttribute("alt")) || "") : "";
+      const combinedMeta = `${href} ${imgSrc} ${imgAlt} ${a.textContent || ""}`;
+
+      const parsed = parseUrlSafe(href);
+      const isCrossOrigin = Boolean(parsed && /^https?:$/i.test(parsed.protocol) && !isSameSite(parsed));
+      const isKnownVideoHost = Boolean(parsed && STRICT_STREAMING_HOST_RE.test(parsed.hostname));
+
+      // A) Cross-origin anchor containing an image/banner (NOT linking to one of the known video hosts)
+      if (isCrossOrigin && !isKnownVideoHost && img) {
+        hideBannerNodeAndCollapseWrapper(a);
+        continue;
+      }
+
+      // B) Gambling / judol keyword match in href, img src, alt, or banner text (even via first-party redirect!)
+      if (img && (JUDOL_KEYWORD_RE.test(combinedMeta) || AD_REDIRECT_PATH_RE.test(href))) {
+        hideBannerNodeAndCollapseWrapper(a);
+        continue;
+      }
+
+      // C) Animated GIF banner or sponsored link with image
+      if (img && (GIF_OR_BANNER_IMG_RE.test(imgSrc) || (rel.includes("sponsored") && targetAttr === "_blank"))) {
+        hideBannerNodeAndCollapseWrapper(a);
+        continue;
+      }
+
+      // D) Wide horizontal strip banner (e.g., 360x55 stacked gambling banners, aspect ratio >= 2.7)
+      if (img && typeof img.getBoundingClientRect === "function") {
+        try {
+          const r = img.getBoundingClientRect();
+          if (r && r.width >= 240 && r.height >= 28 && r.height <= 145 && r.width / r.height >= 2.7) {
+            // Legitimate 16:9 video thumbnails have ratio ~1.77; wide strips >= 2.7 are always banners!
+            hideBannerNodeAndCollapseWrapper(a);
+            continue;
+          }
+        } catch (_) {}
+      }
+    }
+
+    // 2. Eliminate floating / sticky popup banners (like the bottom/center [X CLOSE] slot popup in Safari!)
+    const floatingCandidates = doc.querySelectorAll("div, section, aside, span, p");
+    for (const el of floatingCandidates) {
+      if (!el || isProtectedSiteChrome(el)) continue;
+
+      let style;
+      try {
+        style = global.getComputedStyle(el);
+      } catch (_) {
+        continue;
+      }
+      if (!style || style.display === "none" || style.visibility === "hidden") continue;
+      if (style.position !== "fixed" && style.position !== "sticky") continue;
+
+      const zIndex = parseInt(style.zIndex, 10);
+      if (Number.isNaN(zIndex) || zIndex < 5) continue;
+
+      const text = (el.textContent || "").trim();
+      const hasBannerImg = Boolean(el.querySelector && el.querySelector("img"));
+      const hasExternalLink = Boolean(
+        el.querySelector &&
+          Array.from(el.querySelectorAll("a[href]")).some((lnk) => {
+            const p = parseUrlSafe(lnk.href || (lnk.getAttribute && lnk.getAttribute("href")) || "");
+            return p && !isSameSite(p) && !STRICT_STREAMING_HOST_RE.test(p.hostname);
+          })
+      );
+      const hasCloseTrigger = /(?:close|tutup|×|✕|✖)/i.test(text) && text.length < 80;
+
+      if (hasExternalLink || (hasBannerImg && (hasCloseTrigger || JUDOL_KEYWORD_RE.test(text) || text.length < 40))) {
+        hideBannerNodeAndCollapseWrapper(el);
+      }
+    }
+
+    // 3. Eliminate standalone animated .gif / judol / wide-strip banner images (even without <a> wrapper)
+    const imgs = doc.querySelectorAll("img");
+    for (const img of imgs) {
+      if (!img || isProtectedSiteChrome(img)) continue;
+      if (img.closest && img.closest("header, nav")) continue;
+      const src = img.src || (img.getAttribute && (img.getAttribute("src") || img.getAttribute("data-src"))) || "";
+      const alt = img.alt || (img.getAttribute && img.getAttribute("alt")) || "";
+      const isGifOrJudol = /\.gif(?:[?#]|$)/i.test(src) || JUDOL_KEYWORD_RE.test(`${src} ${alt}`);
+      let isWideStrip = false;
+      if (typeof img.getBoundingClientRect === "function") {
+        try {
+          const r = img.getBoundingClientRect();
+          if (r && r.width >= 240 && r.height >= 28 && r.height <= 145 && r.width / r.height >= 2.7) {
+            isWideStrip = true;
+          }
+        } catch (_) {}
+      }
+      if (isGifOrJudol || isWideStrip) {
+        hideBannerNodeAndCollapseWrapper(img);
+      }
+    }
+  }
+
+  // =========================================================================
   // 10. THROTTLED DOM OBSERVER
   // =========================================================================
   let sweepScheduled = false;
@@ -1487,6 +1709,7 @@
       sweepScheduled = false;
       sweepVideoOverlays();
       sweepAntiAdBlockModals();
+      sweepStreamingBannerAds();
     };
     if (typeof global.requestAnimationFrame === "function") {
       global.requestAnimationFrame(run);
@@ -1662,6 +1885,7 @@
       createFakeWindow,
       sweepVideoOverlays,
       sweepAntiAdBlockModals,
+      sweepStreamingBannerAds,
     });
   }
 })(typeof window !== "undefined" ? window : globalThis);
