@@ -142,6 +142,18 @@
 
   const LEGIT_AUTH_HOST_RE = /(?:^|\.)(?:accounts\.google\.com|appleid\.apple\.com|login\.microsoftonline\.com|github\.com|facebook\.com|paypal\.com|checkout\.stripe\.com|auth0\.com|discord\.com)$/i;
 
+  // Dedicated high-priority streaming portals & embed video hosts (including DoodStream mirrors)
+  const STRICT_STREAMING_HOST_RE = /(?:^|\.)(?:simontokreal\.com|xgemoy\.com|bokeptoket\.com|senang\.top|vidara\.to|vickuy\.click|playmogo\.com|dood\.(?:to|so|ws|la|pm|wf|re|yt|watch|sh|cx|li)|d000d\.com|ds2play\.com|dooodster\.com|dsvplay\.com|myvidplay\.com)$/i;
+
+  function isOnStrictStreamingHost() {
+    try {
+      const host = (global.location && global.location.hostname) || "";
+      return STRICT_STREAMING_HOST_RE.test(host);
+    } catch (_) {
+      return false;
+    }
+  }
+
   function parseUrlSafe(rawUrl) {
     if (typeof rawUrl !== "string" || !rawUrl.trim()) return null;
     try {
@@ -178,12 +190,13 @@
 
   function pageHasVideoPlayer() {
     try {
+      if (isOnStrictStreamingHost()) return true;
       const doc = global.document;
       if (!doc || !doc.querySelector) return false;
       if (doc.querySelector("video")) return true;
       if (
         doc.querySelector(
-          ".jwplayer, .video-js, .plyr, .fluid_video_wrapper, .artplayer-app, .dplayer, .vjs-tech, [class*='player-container'], [id*='video-player'], [id*='videoPlayer'], [id*='player']"
+          ".jwplayer, .video-js, .plyr, .fluid_video_wrapper, .artplayer-app, .dplayer, .vjs-tech, [class*='player-container'], [id*='video-player'], [id*='videoPlayer'], [id*='player'], iframe[src*='vidara'], iframe[src*='playmogo'], iframe[src*='dood'], iframe[src*='vickuy'], iframe[src*='senang'], iframe[src*='/e/']"
         )
       ) {
         return true;
@@ -197,6 +210,7 @@
 
   function isInVideoContext() {
     return (
+      isOnStrictStreamingHost() ||
       Date.now() - state.lastTouchOnVideoAt < 5000 ||
       pageHasVideoPlayer() ||
       isEmbeddedFrame()
@@ -247,6 +261,19 @@
 
     const sameSite = isSameSite(parsed);
     if (sameSite) return false;
+
+    // 0. Strict Streaming Profile (simontokreal, xgemoy, bokeptoket, senang.top, vidara.to, vickuy.click, playmogo.com):
+    //    - ALWAYS block 100% of window.open() popups (zero-tolerance `no-window-open-if`)
+    //    - ALWAYS block cross-origin redirects/popups unless user intentionally clicked a link to another known video host
+    if (isOnStrictStreamingHost()) {
+      if (fromWindowOpen || isSynthetic || fromLocationApi) {
+        // Allow legitimate same-tab handoff ONLY when navigating directly to one of the known video embed hosts
+        if (fromLocationApi && STRICT_STREAMING_HOST_RE.test(parsed.hostname)) {
+          return false;
+        }
+        return true;
+      }
+    }
 
     // 1. Any programmatic/synthetic navigation (`a.click()`, `form.submit()`) to a cross-origin URL
     if (isSynthetic) {
@@ -796,13 +823,16 @@
     const doc = global.document;
     if (!doc || !doc.querySelectorAll) return [];
     const videoNodes = doc.querySelectorAll(
-      "video, .jwplayer, .video-js, .plyr, .fluid_video_wrapper, .artplayer-app, .dplayer, iframe[allowfullscreen], iframe[src*='embed'], iframe[src*='player']"
+      "video, .jwplayer, .video-js, .plyr, .fluid_video_wrapper, .artplayer-app, .dplayer, iframe[allowfullscreen], iframe[src*='embed'], iframe[src*='player'], iframe[src*='vidara'], iframe[src*='playmogo'], iframe[src*='dood'], iframe[src*='vickuy'], iframe[src*='senang'], iframe[src*='/e/'], iframe"
     );
     const rects = [];
     for (const v of videoNodes) {
       try {
         const r = v.getBoundingClientRect();
-        if (r && r.width >= 100 && r.height >= 70) rects.push(r);
+        // Match any <video> / player or large embedded iframe (>= 220x140)
+        const minW = v.tagName === "IFRAME" ? 220 : 100;
+        const minH = v.tagName === "IFRAME" ? 140 : 70;
+        if (r && r.width >= minW && r.height >= minH) rects.push(r);
       } catch (_) {}
     }
     return rects;
@@ -1549,6 +1579,11 @@
       "adcashMacros",
       "AdMaven",
       "p0p",
+      // DoodStream / playmogo.com / vidara.to specific popunder engines
+      "DoodPop",
+      "__aaZoneid",
+      "dood_pop",
+      "vidaraPop",
     ];
 
     const magicError = new Error("StealthShield aborted popunder script");
@@ -1577,7 +1612,7 @@
     }
 
     // Mark popunder already-shown flags as true so scripts skip firing popunders
-    for (const shownFlag of ["puShown", "popunderShown", "pop_shown"]) {
+    for (const shownFlag of ["puShown", "popunderShown", "pop_shown", "preventiva"]) {
       if (shownFlag in global) continue;
       try {
         Object.defineProperty(global, shownFlag, {
@@ -1587,6 +1622,26 @@
           enumerable: false,
         });
       } catch (_) {}
+    }
+
+    // Clear stale cached anti-adblock flags in localStorage/sessionStorage on strict streaming hosts
+    if (isOnStrictStreamingHost()) {
+      for (const storageName of ["localStorage", "sessionStorage"]) {
+        try {
+          const st = global[storageName];
+          if (!st || typeof st.length !== "number") continue;
+          const keysToRemove = [];
+          for (let i = 0; i < st.length; i++) {
+            const k = st.key(i);
+            if (k && /(?:adblock|adb_detect|ab_detect|blockadblock|popunder|doodpop)/i.test(k)) {
+              keysToRemove.push(k);
+            }
+          }
+          for (const k of keysToRemove) {
+            st.removeItem(k);
+          }
+        } catch (_) {}
+      }
     }
   }
 

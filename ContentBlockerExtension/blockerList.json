@@ -2693,7 +2693,7 @@
     },
     "action": {
       "type": "css-display-none",
-      "selector": "a[href*=\"crakrevenue.com\"], a[href*=\"chaturbate.com\"], a[href*=\"stripchat.com\"], a[href*=\"bongacams.com\"], div[id^=\"taboola-\"], div[id^=\"outbrain_widget_\"], div[id^=\"mgid-\"], div[class*=\"mgbox\"], .exo-native-widget, .exoclick-popunder, .juicyads-banner, .video-ads.ytp-ad-module"
+      "selector": "a[href*=\"crakrevenue.com\"], a[href*=\"chaturbate.com\"], a[href*=\"stripchat.com\"], a[href*=\"bongacams.com\"], div[id^=\"taboola-\"], div[id^=\"outbrain_widget_\"], div[id^=\"mgid-\"], div[class*=\"mgbox\"], .exo-native-widget, .exoclick-popunder, .juicyads-banner, .ad-download-box"
     }
   },
   {
@@ -2702,7 +2702,7 @@
     },
     "action": {
       "type": "css-display-none",
-      "selector": "#player-ads, #masthead-ad, ytd-ad-slot-renderer, ytd-promoted-sparkles-web-renderer, ytd-display-ad-renderer"
+      "selector": ".video-ads.ytp-ad-module, #player-ads, #masthead-ad, ytd-ad-slot-renderer, ytd-promoted-sparkles-web-renderer, ytd-display-ad-renderer"
     }
   }
 ]

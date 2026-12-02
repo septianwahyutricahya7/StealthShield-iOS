@@ -631,3 +631,42 @@ test("v3.0 AdGuard abort-on-property-write traps neutralize inline popunder engi
   // Popunder already-shown flag reports true so inline scripts skip firing
   assert.equal(vm.runInContext("window.puShown", env.context), true);
 });
+
+test("v3.1 dedicated 7-site streaming profile (simontokreal, xgemoy, bokeptoket, senang.top, vidara.to, vickuy.click, playmogo.com)", () => {
+  const sites = [
+    "https://simontokreal.com/watch/demo",
+    "https://xgemoy.com/video/123",
+    "https://bokeptoket.com/play/456",
+    "https://senang.top/v/789",
+    "https://vidara.to/e/abc123",
+    "https://vickuy.click/e/xyz999",
+    "https://playmogo.com/e/dood888",
+  ];
+
+  for (const siteUrl of sites) {
+    const env = createBrowserSandbox({ href: siteUrl, hasVideo: false });
+
+    // 1. Even WITHOUT a <video> tag on the top wrapper page, random unknown cross-origin popunder MUST be blocked
+    const fakeWin = env.sandbox.open("https://random-unknown-sponsor.org/promo", "_blank");
+    assert.equal(env.realOpenedUrls.length, 0, `${siteUrl}: window.open popunder must be blocked`);
+    assert.equal(fakeWin.closed, false, `${siteUrl}: FakeWindowProxy must report closed === false`);
+
+    // 2. Automatic same-tab redirect to unknown ad site MUST be blocked
+    env.sandbox.location.assign("https://random-ad-landing.net/click");
+    assert.equal(env.realLocationRedirects.length, 0, `${siteUrl}: cross-origin location.assign must be blocked`);
+
+    // 3. DoodStream / playmogo / vidara popunder globals abort cleanly
+    assert.throws(() => {
+      vm.runInContext("window.DoodPop = { init() {} };", env.context);
+    }, /aborted popunder/);
+    assert.throws(() => {
+      vm.runInContext("window.__aaZoneid = 99999;", env.context);
+    }, /aborted popunder/);
+    assert.equal(vm.runInContext("window.preventiva", env.context), true);
+  }
+
+  // 4. Legitimate handoff from portal (simontokreal.com) to embedded video host (playmogo.com / vidara.to) via same-tab location.assign is allowed
+  const portalEnv = createBrowserSandbox({ href: "https://simontokreal.com/watch/1", hasVideo: false });
+  portalEnv.sandbox.location.assign("https://playmogo.com/e/video123");
+  assert.equal(portalEnv.realLocationRedirects.length, 1, "Portal -> known video host handoff must remain functional");
+});

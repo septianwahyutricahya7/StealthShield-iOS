@@ -275,6 +275,7 @@ const STEALTH_SAFE_COSMETIC_SELECTORS = [
   ".exo-native-widget",
   ".exoclick-popunder",
   ".juicyads-banner",
+  ".ad-download-box",
   ".video-ads.ytp-ad-module",
   "#player-ads",
   "#masthead-ad",

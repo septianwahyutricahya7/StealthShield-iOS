@@ -31,6 +31,7 @@ const POPUNDER_OR_REDIRECT_HOST_RE = /(?:^|\.)(?:popads\.net|popcash\.net|propel
 const SUSPICIOUS_REDIRECT_TLD_RE = /\.(?:top|xyz|cfd|sbs|click|icu|buzz|monster|cam|rest|bar|hair|quest|cyou|bond|skin)$/i;
 const REDIRECT_QUERY_RE = /[?&](?:zoneid|popunder|clickid|click_id|ad_id|pubid|bannerid|subid|aff_id|offer_id)=/i;
 const LEGIT_AUTH_HOST_RE = /(?:^|\.)(?:accounts\.google\.com|appleid\.apple\.com|login\.microsoftonline\.com|github\.com|facebook\.com|paypal\.com|checkout\.stripe\.com|auth0\.com|discord\.com)$/i;
+const STRICT_STREAMING_HOST_RE = /(?:^|\.)(?:simontokreal\.com|xgemoy\.com|bokeptoket\.com|senang\.top|vidara\.to|vickuy\.click|playmogo\.com|dood\.(?:to|so|ws|la|pm|wf|re|yt|watch|sh|cx|li)|d000d\.com|ds2play\.com|dooodster\.com|dsvplay\.com|myvidplay\.com)$/i;
 
 let cachedSettings = { ...DEFAULT_SETTINGS };
 const perTabCounts = new Map();
@@ -173,11 +174,15 @@ async function maybeKillSpawnedPopunderTab(tabId, url) {
   if (LEGIT_AUTH_HOST_RE.test(parsed.hostname)) return false;
 
   const crossOrigin = meta.openerHost && getBaseDomain(parsed.hostname) !== getBaseDomain(meta.openerHost);
-  const killByDomain = isAdOrPopunderUrl(url);
-  const killByVideoTap = meta.hadVideoTap && crossOrigin;
-  const killBySuspiciousTld = crossOrigin && SUSPICIOUS_REDIRECT_TLD_RE.test(parsed.hostname);
+  const openerIsStrictStreaming = meta.openerHost && STRICT_STREAMING_HOST_RE.test(meta.openerHost);
+  const targetIsKnownVideoHost = STRICT_STREAMING_HOST_RE.test(parsed.hostname);
 
-  if (killByDomain || killByVideoTap || killBySuspiciousTld) {
+  const killByDomain = isAdOrPopunderUrl(url);
+  const killByStrictPortal = openerIsStrictStreaming && crossOrigin && !targetIsKnownVideoHost;
+  const killByVideoTap = meta.hadVideoTap && crossOrigin && !targetIsKnownVideoHost;
+  const killBySuspiciousTld = crossOrigin && !targetIsKnownVideoHost && SUSPICIOUS_REDIRECT_TLD_RE.test(parsed.hostname);
+
+  if (killByDomain || killByStrictPortal || killByVideoTap || killBySuspiciousTld) {
     spawnedTabOpenerMap.delete(tabId);
     try {
       await api.tabs.remove(tabId);
@@ -253,10 +258,12 @@ if (api.tabs && api.tabs.onUpdated) {
         !LEGIT_AUTH_HOST_RE.test(parsed.hostname) &&
         getBaseDomain(parsed.hostname) !== getBaseDomain(prevHost)
       ) {
+        const prevIsStrictStreaming = STRICT_STREAMING_HOST_RE.test(prevHost);
+        const targetIsKnownVideoHost = STRICT_STREAMING_HOST_RE.test(parsed.hostname);
         const isHostileRedirect =
           isAdOrPopunderUrl(changeInfo.url) ||
-          (recentVideoTap && SUSPICIOUS_REDIRECT_TLD_RE.test(parsed.hostname)) ||
-          recentVideoTap;
+          (prevIsStrictStreaming && !targetIsKnownVideoHost) ||
+          (recentVideoTap && !targetIsKnownVideoHost);
 
         if (isHostileRedirect && typeof api.tabs.goBack === "function") {
           videoInteractionByTab.delete(tabId);

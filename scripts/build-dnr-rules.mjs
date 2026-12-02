@@ -166,6 +166,9 @@ export function buildDnrRules(extraPopunderDomains = []) {
   pushRedirect("||fwmrm.net/", "/redirects/vast.xml", ["xmlhttprequest", "other"], 8, "thirdParty");
   pushRedirect("vast.xml", "/redirects/vast.xml", ["xmlhttprequest", "other"], 7, "thirdParty");
 
+  // 2B. Site-specific tracker/heartbeat stealth 200 OK redirects (vidara.to / uAssets)
+  pushRedirect("||vidara.to/api/heartbeat", "/redirects/noop.js", ["xmlhttprequest", "ping", "other"], 9, null);
+
   // 3. Ad-detection bait script paths -> 200 OK noop.js
   for (const baitPath of [
     "/ads.js",

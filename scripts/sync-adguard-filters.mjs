@@ -64,6 +64,14 @@ const PROBE_EXCLUDED_DOMAINS = new Set([
   "addefend.com",
   "blockthrough.com",
   "btloader.com",
+  // Protect user's streaming portals & video hosts from accidental hard-block / spinning wheel (#240743)
+  "simontokreal.com",
+  "xgemoy.com",
+  "bokeptoket.com",
+  "senang.top",
+  "vidara.to",
+  "vickuy.click",
+  "playmogo.com",
 ]);
 
 function isExcludedProbeDomain(domain) {
