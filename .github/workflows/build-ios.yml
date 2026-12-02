@@ -1,0 +1,57 @@
+name: Build StealthShield iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Verify Rules & Stealth Engine
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run automated verification tests
+        run: node --test tests/*.test.mjs
+
+  build-ios:
+    name: Compile iOS IPA (Unsigned for Sideloadly/AltStore/Xcode)
+    needs: verify
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        run: xcodegen generate
+
+      - name: Build Unsigned Release App Bundle
+        run: |
+          xcodebuild \
+            -project StealthShield.xcodeproj \
+            -scheme StealthShieldApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/StealthShield.app Payload/
+          zip -qry StealthShield-unsigned.ipa Payload
+
+      - name: Upload StealthShield IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: StealthShield-iOS-IPA
+          path: StealthShield-unsigned.ipa
+          retention-days: 30

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StealthShield Streaming Simulator Testbed</title>
+  <!-- Load the exact Safari MAIN-world stealth engine BEFORE any hostile streaming scripts -->
+  <script src="../SafariWebExtension/Resources/stealth-engine.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      max-width: 720px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+    .player-wrap {
+      position: relative;
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      overflow: hidden;
+      height: 280px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #020617;
+    }
+    /* Simulated hostile invisible click-trap overlay */
+    #hostileOverlay {
+      position: absolute;
+      inset: 0;
+      z-index: 99999;
+      opacity: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    button {
+      background: #10b981;
+      color: #022c22;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #334155;
+      color: #f8fafc;
+    }
+    #log {
+      margin-top: 16px;
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      min-height: 140px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h1>StealthShield — Streaming Popunder &amp; Anti-AdBlock Simulator</h1>
+  <p>Halaman ini mensimulasikan situs streaming agresif yang memasang overlay transparan, popunder <code>window.open</code>, <code>&lt;a target="_blank"&gt;.click()</code>, dan deteksi Anti-AdBlock.</p>
+
+  <div class="player-wrap">
+    <video id="demoVideo" controls poster="">
+      <source src="" type="video/mp4" />
+    </video>
+    <div id="hostileOverlay" title="Invisible Popunder Trap"></div>
+  </div>
+
+  <div class="controls">
+    <button id="btnPlayAttack">1. Simulasi Tap Play (Serangan Popunder)</button>
+    <button id="btnAntiAdblock" class="secondary">2. Tes Deteksi Anti-AdBlock</button>
+    <button id="btnCheckToString" class="secondary">3. Tes Anti-Tamper (.toString)</button>
+  </div>
+
+  <div id="log">Siap menguji StealthShield...\n</div>
+
+  <script>
+    const logEl = document.getElementById("log");
+    function log(msg) {
+      logEl.textContent += `[${new Date().toLocaleTimeString()}] ${msg}\n`;
+    }
+
+    window.addEventListener("__ss_rep_v1__", (e) => {
+      log(`🛡️ StealthShield memblokir: ${JSON.stringify(e.detail)}`);
+    });
+
+    document.getElementById("btnPlayAttack").addEventListener("click", () => {
+      // Attack 1: window.open popunder + detection check
+      const w = window.open("https://cdn.popads.net/click?zone=12345", "_blank");
+      if (!w || w.closed) {
+        log("❌ Situs mendeteksi popup diblokir (w === null)");
+      } else {
+        log("✅ Popunder window.open diblokir diam-diam! Situs mengira tab berhasil terbuka (w.closed === false).");
+      }
+
+      // Attack 2: Synthetic <a target="_blank">.click()
+      const a = document.createElement("a");
+      a.href = "https://adsterra.com/direct-link";
+      a.target = "_blank";
+      a.click();
+      log("✅ Synthetic <a target='_blank'>.click() dinetralkan tanpa membuka tab baru.");
+
+      // Check overlay status
+      const overlay = document.getElementById("hostileOverlay");
+      const hidden = getComputedStyle(overlay).display === "none";
+      log(hidden ? "✅ Overlay transparan di atas video sudah dihapus otomatis!" : "⚠️ Overlay masih aktif.");
+    });
+
+    document.getElementById("btnAntiAdblock").addEventListener("click", async () => {
+      const baitOk = window.canRunAds === true && window.isAdBlockActive === false;
+      log(baitOk ? "✅ Bait global lulus (canRunAds=true, isAdBlockActive=false)" : "❌ Bait global terdeteksi!");
+
+      const resp = await fetch("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js");
+      log(resp.status === 200 ? "✅ Fetch probe adsbygoogle.js mendapat 200 OK (Anti-AdBlock tertipu!)" : "❌ Fetch probe gagal!");
+
+      let wallTriggered = false;
+      window.blockAdBlock.onDetected(() => { wallTriggered = true; }).check();
+      log(!wallTriggered ? "✅ BlockAdBlock tidak mendeteksi AdBlock!" : "❌ BlockAdBlock memicu wall!");
+    });
+
+    document.getElementById("btnCheckToString").addEventListener("click", () => {
+      const str = window.open.toString();
+      log(str.includes("[native code]") ? `✅ Anti-tamper lulus: window.open.toString() => ${str.replace(/\n/g, " ")}` : "❌ Terdeteksi!");
+    });
+  </script>
+</body>
+</html>

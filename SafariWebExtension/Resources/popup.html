@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StealthShield</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main class="card">
+    <header class="header">
+      <div class="brand">
+        <span class="dot" id="statusDot"></span>
+        <div>
+          <h1>StealthShield</h1>
+          <p id="statusLabel">Proteksi Aktif</p>
+        </div>
+      </div>
+      <label class="switch" aria-label="Toggle StealthShield">
+        <input type="checkbox" id="masterToggle" checked />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <section class="site-box">
+      <div class="site-info">
+        <span class="caption">Situs saat ini</span>
+        <strong id="currentHost">—</strong>
+      </div>
+      <button id="siteToggleBtn" class="btn-secondary" disabled>Jeda di situs ini</button>
+    </section>
+
+    <section class="metrics">
+      <div class="metric">
+        <span class="metric-value" id="tabBlocked">0</span>
+        <span class="metric-label">Diblokir di tab ini</span>
+      </div>
+      <div class="metric">
+        <span class="metric-value" id="totalPopunders">0</span>
+        <span class="metric-label">New-tab dicegah</span>
+      </div>
+    </section>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
