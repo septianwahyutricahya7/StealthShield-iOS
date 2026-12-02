@@ -1,16 +1,48 @@
 /**
- * StealthShield ISOLATED-World Content Bridge
+ * StealthShield ISOLATED-World Content Bridge (v2.0)
  *
- * Syncs live settings from the iOS Host App (via background.js -> native messaging -> App Group)
- * into the MAIN-world `stealth-engine.js`, and forwards blocked event counts back to the host app.
+ * 1. Verifies via silent ping-pong that `stealth-engine.js` is active in MAIN world;
+ *    if running on an iOS version or frame where `world: "MAIN"` did not inject,
+ *    automatically injects `stealth-engine.js` into the page's MAIN world as fallback.
+ * 2. Syncs live settings from the iOS Host App (App Group -> background.js -> MAIN world).
+ * 3. Forwards blocked counts back to the iOS Host App.
  */
 (function initContentBridge() {
   "use strict";
 
   const CONFIG_EVENT = "__ss_cfg_v1__";
   const REPORT_EVENT = "__ss_rep_v1__";
+  const PING_EVENT = "__ss_ping_v1__";
+  const PONG_EVENT = "__ss_pong_v1__";
+
   const api = typeof browser !== "undefined" ? browser : typeof chrome !== "undefined" ? chrome : null;
   if (!api || !api.runtime) return;
+
+  // Universal MAIN-world injection fallback (guarantees execution on iOS 16/17/18/26)
+  function ensureMainWorldEngine() {
+    let mainReady = false;
+    const onPong = () => {
+      mainReady = true;
+    };
+    window.addEventListener(PONG_EVENT, onPong, { once: true });
+    try {
+      window.dispatchEvent(new CustomEvent(PING_EVENT));
+    } catch (_) {}
+    window.removeEventListener(PONG_EVENT, onPong);
+
+    if (mainReady) return;
+
+    try {
+      const script = document.createElement("script");
+      script.src = api.runtime.getURL("stealth-engine.js");
+      script.async = false;
+      script.onload = () => script.remove();
+      script.onerror = () => script.remove();
+      (document.head || document.documentElement).appendChild(script);
+    } catch (_) {}
+  }
+
+  ensureMainWorldEngine();
 
   function normalizeHost(hostname) {
     return (hostname || "").toLowerCase().replace(/^www\./, "");
@@ -41,16 +73,17 @@
     } catch (_) {}
   }
 
-  // 1. Immediately read cached settings from local storage (fast path)
   if (api.storage && api.storage.local) {
-    api.storage.local.get("shieldSettings").then((res) => {
-      if (res && res.shieldSettings) {
-        pushConfigToMainWorld(res.shieldSettings);
-      }
-    }).catch(() => {});
+    api.storage.local
+      .get("shieldSettings")
+      .then((res) => {
+        if (res && res.shieldSettings) {
+          pushConfigToMainWorld(res.shieldSettings);
+        }
+      })
+      .catch(() => {});
   }
 
-  // 2. Request live synchronized settings from background.js (which queries iOS App Group)
   api.runtime
     .sendMessage({ type: "GET_SETTINGS" })
     .then((response) => {
@@ -60,14 +93,12 @@
     })
     .catch(() => {});
 
-  // 3. React immediately if user toggles settings in Safari popup or iOS app
   api.runtime.onMessage.addListener((msg) => {
     if (msg && msg.type === "SETTINGS_UPDATED" && msg.settings) {
       pushConfigToMainWorld(msg.settings);
     }
   });
 
-  // 4. Forward blocked popunder / overlay / anti-adblock telemetry from MAIN world to background
   window.addEventListener(REPORT_EVENT, (evt) => {
     const detail = evt && evt.detail;
     if (!detail) return;

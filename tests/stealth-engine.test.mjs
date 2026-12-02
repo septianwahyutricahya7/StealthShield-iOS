@@ -19,9 +19,11 @@ const engineCode = fs.readFileSync(
  */
 function createBrowserSandbox({ href = "https://streamhub.example/watch/123", hasVideo = true } = {}) {
   const realOpenedUrls = [];
+  const realLocationRedirects = [];
   const realAnchorClicks = [];
   const realFormSubmits = [];
   const realFetchCalls = [];
+  const appendedNodes = [];
   const eventListeners = new Map();
   const elements = [];
 
@@ -160,11 +162,67 @@ function createBrowserSandbox({ href = "https://streamhub.example/watch/123", ha
   }
 
   class MockEventTarget {
+    addEventListener(type, fn) {
+      if (!eventListeners.has("et:" + type)) eventListeners.set("et:" + type, []);
+      eventListeners.get("et:" + type).push(fn);
+    }
     dispatchEvent(evt) {
       if (this.tagName === "A") {
         realAnchorClicks.push({ href: this.href, target: this.target, viaDispatch: true });
       }
       return true;
+    }
+  }
+
+  class MockNode {
+    appendChild(child) {
+      appendedNodes.push(child);
+      return child;
+    }
+    insertBefore(child) {
+      appendedNodes.push(child);
+      return child;
+    }
+  }
+
+  class MockHTMLImageElement {
+    constructor() {
+      this._src = "";
+    }
+    get src() {
+      return this._src;
+    }
+    set src(val) {
+      this._src = val;
+    }
+  }
+
+  class MockHTMLIFrameElement {
+    constructor() {
+      this._cw = {
+        open(url) {
+          realOpenedUrls.push({ url, viaIframe: true });
+          return { realWindow: true, closed: false };
+        },
+      };
+    }
+    get contentWindow() {
+      return this._cw;
+    }
+  }
+
+  class MockLocation {
+    constructor(url) {
+      const u = new URL(url);
+      this.href = u.href;
+      this.hostname = u.hostname;
+      this.protocol = u.protocol;
+    }
+    assign(url) {
+      realLocationRedirects.push({ method: "assign", url });
+    }
+    replace(url) {
+      realLocationRedirects.push({ method: "replace", url });
     }
   }
 
@@ -190,11 +248,15 @@ function createBrowserSandbox({ href = "https://streamhub.example/watch/123", ha
     CustomEvent: MockCustomEvent,
     HTMLAnchorElement: MockHTMLAnchorElement,
     HTMLFormElement: MockHTMLFormElement,
+    HTMLImageElement: MockHTMLImageElement,
+    HTMLIFrameElement: MockHTMLIFrameElement,
+    Node: MockNode,
+    Location: MockLocation,
     EventTarget: MockEventTarget,
     XMLHttpRequest: MockXMLHttpRequest,
     innerWidth: 390,
     innerHeight: 844,
-    location: new URL(href),
+    location: new MockLocation(href),
     document: doc,
     getComputedStyle(el) {
       return el._computedStyle;
@@ -235,8 +297,11 @@ function createBrowserSandbox({ href = "https://streamhub.example/watch/123", ha
     context,
     controller: hookedController,
     elements,
+    appendedNodes,
+    eventListeners,
     makeElement,
     realOpenedUrls,
+    realLocationRedirects,
     realAnchorClicks,
     realFormSubmits,
     realFetchCalls,
@@ -463,4 +528,86 @@ test("allows legitimate same-site navigation, OAuth login popups, and respects M
   env.controller.applyConfig({ isMasterEnabled: true, siteWhitelisted: true });
   env.sandbox.open("https://cdn.popads.net/test2", "_blank");
   assert.equal(env.realOpenedUrls.length, 4, "Whitelisted site pauses protection");
+});
+
+test("v2.0 blocks automatic same-tab redirects on Play: location.assign/replace, iframe.contentWindow.open, meta refresh, same-tab a.click(), and global hijack listeners", () => {
+  const env = createBrowserSandbox({ href: "https://streamhub.example/watch/123", hasVideo: true });
+
+  // 1. Automatic same-tab redirect via location.assign / location.replace to unknown rotating site
+  env.sandbox.location.assign("https://promo-redirect.top/offer?clickid=8821");
+  env.sandbox.location.replace("https://random-ad-landing.com/go");
+  assert.equal(env.realLocationRedirects.length, 0, "Cross-origin location.assign/replace must be blocked on video pages");
+
+  // Same-site location.assign still works!
+  env.sandbox.location.assign("https://streamhub.example/watch/124");
+  assert.equal(env.realLocationRedirects.length, 1, "Same-site navigation via location.assign must be allowed");
+
+  // 2. Fresh iframe.contentWindow.open popunder bypass
+  const iframe = new env.sandbox.HTMLIFrameElement();
+  const fakeWin = iframe.contentWindow.open("https://rotating-pop.xyz/go", "_blank");
+  assert.equal(env.realOpenedUrls.length, 0, "iframe.contentWindow.open popunder must be blocked");
+  assert.equal(fakeWin.closed, false, "iframe.contentWindow.open must return convincing FakeWindowProxy");
+
+  // 3. Same-tab synthetic <a>.click() (NO target="_blank") to cross-origin URL
+  const sameTabLink = new env.sandbox.HTMLAnchorElement({
+    href: "https://other-streaming-ad.site/redirect",
+    target: "",
+    isConnected: false,
+  });
+  sameTabLink.click();
+  assert.equal(env.realAnchorClicks.length, 0, "Same-tab programmatic cross-origin a.click() must be blocked");
+
+  // 4. Dynamic <meta http-equiv="refresh" content="0;url=https://evil-redirect.com">
+  const node = new env.sandbox.Node();
+  const metaRefresh = env.makeElement("META", {
+    attrs: { "http-equiv": "refresh", content: "0;url=https://evil-redirect.com/offer" },
+  });
+  node.appendChild(metaRefresh);
+  assert.equal(env.appendedNodes.length, 0, "Cross-origin <meta http-equiv='refresh'> injection must be blocked");
+
+  // 5. Global popunder click hijacker attached via addEventListener
+  const et = new env.sandbox.EventTarget();
+  et.addEventListener("click", function () {
+    window.location.href = "https://ad-redirect.com/click";
+  });
+  assert.equal((env.eventListeners.get("et:click") || []).length, 0, "Hostile redirect click listener must be defused");
+});
+
+test("v2.0 zero-detection stealth spoofing: dynamic <script> onload, <img> 1x1 GIF, VAST 3.0 XML, and anti-adblock timer defuser", async () => {
+  const env = createBrowserSandbox();
+
+  // 1. Dynamic ad/bait <script> neutralized on appendChild AND fires onload cleanly (never onerror!)
+  const node = new env.sandbox.Node();
+  let scriptLoaded = false;
+  const baitScript = env.makeElement("SCRIPT", {
+    src: "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+  });
+  baitScript.onload = () => {
+    scriptLoaded = true;
+  };
+  node.appendChild(baitScript);
+  assert.equal(env.appendedNodes.length, 0, "Hostile ad script must NOT actually be appended/executed");
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(scriptLoaded, true, "Bait script onload MUST fire so anti-adblock thinks it loaded cleanly");
+
+  // 2. Bait <img> probe replaced with 1x1 transparent GIF data URI
+  const img = new env.sandbox.HTMLImageElement();
+  img.src = "https://doubleclick.net/pixel.gif";
+  assert.ok(img.src.startsWith("data:image/gif;base64,"), "Ad probe image src must be replaced with 1x1 transparent GIF");
+
+  // 3. VAST XML ad-tag fetch returns valid empty <VAST version="3.0"></VAST>
+  const vastRes = await env.sandbox.fetch("https://ads.example.net/vast.xml");
+  assert.equal(vastRes.status, 200);
+  const vastBody = await vastRes.text();
+  assert.ok(vastBody.includes('<VAST version="3.0"></VAST>'), "VAST probe must receive valid empty VAST 3.0 XML");
+
+  // 4. Anti-adblock setTimeout wall trigger defused
+  let wallRan = false;
+  const timerId = env.sandbox.setTimeout(function showAdblockWall() {
+    wallRan = true;
+    return "Please disable your AdBlock";
+  }, 5);
+  assert.equal(timerId, 0, "Anti-adblock timer must be neutralized");
+  await new Promise((r) => setTimeout(r, 25));
+  assert.equal(wallRan, false, "Defused anti-adblock timer callback must never execute");
 });

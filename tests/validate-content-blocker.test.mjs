@@ -135,9 +135,17 @@ test("every rule strictly conforms to Apple WebKit Safari Content Blocker schema
   }
 });
 
-test("ruleset covers major streaming popunder networks", () => {
+test("ruleset covers major streaming popunder networks without hard-blocking anti-adblock probe domains", () => {
   const raw = fs.readFileSync(blockerPath, "utf8");
   for (const network of ["popads", "popcash", "exoclick", "adsterra", "hilltopads", "clickadu", "juicyads"]) {
     assert.ok(raw.includes(network), `Ruleset should block popunder network: ${network}`);
+  }
+  // Must NOT hard-block Google AdSense / DoubleClick / IMA / Admiral at network layer
+  // because stealth-engine.js satisfies those probes with 200 OK to prevent "Please disable AdBlock"
+  for (const probeDomain of ["googlesyndication.com", "doubleclick.net", "getadmiral.com", "blockadblock.com"]) {
+    assert.ok(
+      !raw.includes(probeDomain),
+      `Content Blocker must NOT hard-block anti-adblock probe domain: ${probeDomain}`
+    );
   }
 });

@@ -1,14 +1,20 @@
 #!/usr/bin/env node
 /**
- * Generates Apple WebKit Content Blocker compliant `blockerList.json`.
+ * Generates Apple WebKit Content Blocker compliant `blockerList.json` (v2.0 — Stealth-First).
  *
- * Design principles (StealthShield Anti-AdBlock Architecture):
- * 1. Strictly WebKit DFA-safe ASCII regexes (no alternation `|`, no lookbehind, no `{n,m}`, no `\d`).
- * 2. Aggressive blocking of popunder, clickunder, redirect, malvertising, and streaming ad networks.
- * 3. Deliberately avoids naive generic bait CSS selectors (`.adsbox`, `.ad-banner`, `#ads`)
- *    that cause Opera-style blockers to trigger "Please disable AdBlock" walls.
- * 4. Blocks known anti-adblock SaaS enforcement scripts while letting stealth-engine.js
- *    spoof client-side bait probes cleanly.
+ * CRITICAL ANTI-ADBLOCK DESIGN (Why v2.0 never triggers "Please disable AdBlock"):
+ * 1. NEVER hard-block ad-detection probe domains (`googlesyndication.com`, `doubleclick.net`,
+ *    `googleadservices.com`, `adservice.google.com`, `imasdk.googleapis.com`, `vast.xml`,
+ *    `getadmiral.com`, `blockthrough.com`, `btloader.com`, `fuckadblock.com`, `blockadblock.com`)
+ *    at the WebKit C++ network layer! Blocking those at the network layer causes `<script onerror>`,
+ *    `<img onerror>`, and `fetch().catch()` failures that immediately lock video players.
+ *    Instead, `stealth-engine.js` intercepts and satisfies those probes with clean 200 OK /
+ *    empty VAST XML / 1x1 GIF / synthetic `onload` so websites think NO adblocker is installed!
+ * 2. Content Blocker focuses strictly on:
+ *    - Blocking third-party `popup` / `document` frames for known popunder/redirect networks
+ *      (so popunder tabs/iframes die silently at C++ speed without triggering bait script probes).
+ *    - Stealth-safe cosmetic CSS hiding for confirmed third-party ad iframes/widgets (NEVER `.adsbox`).
+ * 3. Strictly WebKit DFA-safe ASCII regexes (no `|`, no `{n,m}`, no `\d`, no lookbehind).
  */
 
 import fs from "node:fs";
@@ -24,11 +30,7 @@ function escapeDomain(domain) {
 }
 
 function makeDomainBlockRule(domain, options = {}) {
-  const {
-    loadType = ["third-party"],
-    resourceType = undefined,
-  } = options;
-
+  const { loadType = ["third-party"], resourceType = undefined } = options;
   const trigger = {
     "url-filter": `^https?://([^/]*\\.)?${escapeDomain(domain)}[:/?#]?`,
     "load-type": loadType,
@@ -36,15 +38,17 @@ function makeDomainBlockRule(domain, options = {}) {
   if (resourceType && resourceType.length > 0) {
     trigger["resource-type"] = resourceType;
   }
-
   return {
     trigger,
     action: { type: "block" },
   };
 }
 
-// 1. Popunder, Clickunder & Video Streaming New-Tab Ad Networks
-const POPUNDER_NETWORKS = [
+// 1. Popunder & Redirect Networks — block third-party `popup` & `document` (subframes/popups)
+//    Note: We deliberately do NOT hard-block `script`/`raw`/`fetch` here so if a streaming site
+//    probes whether its popunder script loaded (`script.onerror`), `stealth-engine.js` spoofs
+//    a clean `onload` / 200 OK instead of letting Content Blocker trigger an anti-adblock lock!
+const POPUNDER_POPUP_NETWORKS = [
   "popads.net",
   "popcash.net",
   "propellerads.com",
@@ -77,6 +81,7 @@ const POPUNDER_NETWORKS = [
   "trafficjunky.com",
   "trafficfactory.biz",
   "tsyndicate.com",
+  "tsyndicate.net",
   "adcash.com",
   "acscdn.com",
   "acint.net",
@@ -96,6 +101,7 @@ const POPUNDER_NETWORKS = [
   "zeropark.com",
   "plugrush.com",
   "eroadvertising.com",
+  "ero-advertising.com",
   "revenuehits.com",
   "adspyglass.com",
   "twinred.com",
@@ -115,18 +121,11 @@ const POPUNDER_NETWORKS = [
   "a-ads.com",
   "adsupply.com",
   "4dsply.com",
-  "engine.spotscenered.info",
-  "go.xlivrdr.com",
-  "go.xlirdr.com",
-  "syndication.realsrv.com",
-  "syndication.exdynsrv.com",
-  "a.realsrv.com",
-  "s.magsrv.com",
-  "s.pemsrv.com",
-  "tsyndicate.net",
+  "spotscenered.info",
+  "xlivrdr.com",
+  "xlirdr.com",
   "adnium.com",
   "adxpansion.com",
-  "ero-advertising.com",
   "crackrevenue.com",
   "crakrevenue.com",
   "chaturbate.com",
@@ -142,7 +141,6 @@ const POPUNDER_NETWORKS = [
   "deloplen.com",
   "dexpredict.com",
   "fapnado.com",
-  "go.oclasrv.com",
   "oclasrv.com",
   "onclasrv.com",
   "o333o.com",
@@ -154,31 +152,26 @@ const POPUNDER_NETWORKS = [
   "rtmark.net",
   "tpopunder.com",
   "trackwilltrk.com",
-  "trk.trkmy.com",
+  "trkmy.com",
   "voluumtrk.com",
   "voluumtrk2.com",
   "wpadmngr.com",
   "zpush.biz",
 ];
 
-// 2. Display, Banner & Video VAST Ad Networks
-const AD_NETWORKS = [
-  "doubleclick.net",
-  "googlesyndication.com",
-  "googleadservices.com",
-  "adservice.google.com",
-  "amazon-adsystem.com",
+// 2. Non-probe Display / Native Ad Frame Networks (safe to block as third-party frames/popups)
+const DISPLAY_AD_FRAME_NETWORKS = [
+  "outbrain.com",
+  "taboola.com",
+  "revcontent.com",
+  "zergnet.com",
+  "criteo.com",
+  "criteo.net",
   "adnxs.com",
   "rubiconproject.com",
   "pubmatic.com",
   "openx.net",
   "casalemedia.com",
-  "criteo.com",
-  "criteo.net",
-  "outbrain.com",
-  "taboola.com",
-  "revcontent.com",
-  "zergnet.com",
   "adroll.com",
   "smartadserver.com",
   "sharethrough.com",
@@ -187,19 +180,12 @@ const AD_NETWORKS = [
   "indexww.com",
   "lijit.com",
   "sovrn.com",
-  "spotxchange.com",
-  "spotx.tv",
-  "springserve.com",
-  "lkqd.net",
-  "vidoomy.com",
-  "connatix.com",
   "teads.tv",
   "unruly.co",
   "yieldmo.com",
   "media.net",
   "infolinks.com",
   "buysellads.com",
-  "carbonads.net",
   "adsrvr.org",
   "bidswitch.net",
   "rlcdn.com",
@@ -210,22 +196,7 @@ const AD_NETWORKS = [
   "adsafeprotected.com",
   "serving-sys.com",
   "flashtalking.com",
-  "innovid.com",
-  "extremereach.io",
-  "fwmrm.net",
-  "2mdn.net",
   "adform.net",
-  "adcolony.com",
-  "unityads.unity3d.com",
-  "applovin.com",
-  "vungle.com",
-  "chartboost.com",
-  "fyber.com",
-  "tapjoy.com",
-  "smaato.net",
-  "inmobi.com",
-  "mopub.com",
-  "flurry.com",
   "gumgum.com",
   "nativo.com",
   "zemanta.com",
@@ -241,31 +212,10 @@ const AD_NETWORKS = [
   "primis.tech",
   "aniview.com",
   "anyclip.com",
-  "brid.tv",
-  "jwpltx.com",
 ];
 
-// 3. Anti-AdBlock Enforcement SaaS Domains (safe to block at network layer)
-const ANTI_ADBLOCK_SAAS = [
-  "getadmiral.com",
-  "admiral.com",
-  "addefend.com",
-  "blockthrough.com",
-  "btloader.com",
-  "fundingchoicesmessages.google.com",
-  "fuckadblock.com",
-  "blockadblock.com",
-  "detectadblock.com",
-  "antiblock.org",
-  "adblockanalytics.com",
-  "pagefair.com",
-  "pagefair.net",
-  "uponit.com",
-  "instinctiveads.com",
-];
-
-// 4. Analytics / Tracking Pixels that bloat streaming pages
-const TRACKERS = [
+// 3. Pure background trackers (never used as anti-adblock bait)
+const SAFE_TRACKERS = [
   "scorecardresearch.com",
   "quantserve.com",
   "hotjar.com",
@@ -277,8 +227,6 @@ const TRACKERS = [
   "histats.com",
   "statcounter.com",
   "amung.us",
-  "whos.amung.us",
-  "pop.bid",
   "clicktale.net",
   "omtrdc.net",
   "everesttech.net",
@@ -287,28 +235,10 @@ const TRACKERS = [
   "eyeota.net",
   "agkn.com",
   "tapad.com",
-  "addthis.com",
-  "sharethis.com",
 ];
 
-// 5. URL-path patterns for popunder scripts & VAST video ad endpoints (third-party only)
-const PATH_BLOCK_PATTERNS = [
-  "^https?://[^/]+/.*popunder.*\\.js",
-  "^https?://[^/]+/.*popads.*\\.js",
-  "^https?://[^/]+/.*popcash.*\\.js",
-  "^https?://[^/]+/.*clickunder.*\\.js",
-  "^https?://[^/]+/.*vast\\.xml",
-  "^https?://[^/]+/vast/[a-zA-Z0-9_-]+",
-  "^https?://[^/]+/.*vpaid.*\\.js",
-  "^https?://[^/]+/adserver/",
-  "^https?://[^/]+/adclick",
-  "^https?://[^/]+/pop\\.js",
-  "^https?://[^/]+/pu\\.js",
-];
-
-// 6. Stealth-Safe Cosmetic CSS Selectors
-// IMPORTANT: Never include generic bait selectors like `.adsbox`, `.ad-banner`, `.adsbygoogle`,
-// or `#ads` that anti-adblock detectors measure for `offsetHeight === 0`.
+// 4. Stealth-Safe Cosmetic CSS Selectors
+//    NEVER include `.adsbox`, `.ad-banner`, `.ads`, `#ads`, or `ins.adsbygoogle`!
 const STEALTH_SAFE_COSMETIC_SELECTORS = [
   'iframe[src*="exoclick.com"]',
   'iframe[src*="exosrv.com"]',
@@ -320,8 +250,6 @@ const STEALTH_SAFE_COSMETIC_SELECTORS = [
   'iframe[src*="topcreativeformat.com"]',
   'iframe[src*="trafficjunky."]',
   'iframe[src*="trafficstars.com"]',
-  'iframe[src*="doubleclick.net"]',
-  'iframe[src*="googlesyndication.com"]',
   'iframe[src*="taboola.com"]',
   'iframe[src*="outbrain.com"]',
   'iframe[src*="mgid.com"]',
@@ -347,8 +275,6 @@ const STEALTH_SAFE_COSMETIC_SELECTORS = [
   ".exo-native-widget",
   ".exoclick-popunder",
   ".juicyads-banner",
-  ".jw-flag-ads .jw-media",
-  ".vjs-ad-playing .vjs-ad-overlay",
   ".video-ads.ytp-ad-module",
   "#player-ads",
   "#masthead-ad",
@@ -375,30 +301,16 @@ function buildRules() {
     }
   };
 
-  // Popunder networks: block ALL third-party subresources & popup frames
-  addDomainSet(POPUNDER_NETWORKS);
+  // Block popunder popups & sub-documents (iframes) cleanly without triggering script onerror bait
+  addDomainSet(POPUNDER_POPUP_NETWORKS, ["popup", "document"]);
 
-  // Ad networks: block third-party ad requests
-  addDomainSet(AD_NETWORKS);
+  // Block display ad iframes & popups cleanly without triggering script/fetch bait checks
+  addDomainSet(DISPLAY_AD_FRAME_NETWORKS, ["popup", "document"]);
 
-  // Anti-adblock enforcement SaaS scripts
-  addDomainSet(ANTI_ADBLOCK_SAAS, ["script", "raw", "document"]);
+  // Block pure analytics trackers
+  addDomainSet(SAFE_TRACKERS, ["image", "ping"]);
 
-  // Heavy trackers
-  addDomainSet(TRACKERS, ["script", "image", "raw"]);
-
-  // Popunder & VAST URL path heuristics (third-party only to avoid breaking first-party apps)
-  for (const pattern of PATH_BLOCK_PATTERNS) {
-    rules.push({
-      trigger: {
-        "url-filter": pattern,
-        "load-type": ["third-party"],
-      },
-      action: { type: "block" },
-    });
-  }
-
-  // Stealth-safe cosmetic hiding rules (batched in chunks of 12 selectors for fast WebKit CSS matching)
+  // Stealth-safe cosmetic hiding rules
   const chunkSize = 12;
   for (let i = 0; i < STEALTH_SAFE_COSMETIC_SELECTORS.length; i += chunkSize) {
     const selector = STEALTH_SAFE_COSMETIC_SELECTORS.slice(i, i + chunkSize).join(", ");
@@ -420,4 +332,4 @@ const rules = buildRules();
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, JSON.stringify(rules, null, 2) + "\n", "utf8");
 
-console.log(`Generated ${rules.length} Safari Content Blocker rules -> ${outPath}`);
+console.log(`Generated ${rules.length} Stealth-First Safari Content Blocker rules -> ${outPath}`);

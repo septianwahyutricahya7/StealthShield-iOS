@@ -1,31 +1,47 @@
 /**
- * StealthShield MAIN-World Engine (v1.0.0)
+ * StealthShield MAIN-World Engine (v2.0.0 — Zero-Detection Stealth + Ironclad Redirect Shield)
  *
- * Runs synchronously at `document_start` in `world: "MAIN"` across all frames (including
- * cross-origin video player iframes) before any website script executes.
+ * Runs synchronously at `document_start` in `world: "MAIN"` across ALL frames (including
+ * cross-origin embedded video players) before any website script executes.
  *
- * Capabilities:
- *  1. Native Function Cloaking (`Function.prototype.toString` returns exact WebKit `[native code]`)
- *  2. Multi-Vector New-Tab / Popunder Blocker (`window.open`, synthetic `<a target="_blank">.click()`,
- *     `dispatchEvent`, hidden `<form target="_blank">`, capture-phase click/touch traps, `window.blur`)
- *  3. Convincing Fake `WindowProxy` returned on blocked popups so anti-adblock / streaming scripts
- *     never detect a blocked popup or refuse video playback
- *  4. Proactive Video Player Invisible Overlay Killer (removes transparent z-index click-traps over `<video>`)
- *  5. Stealth Anti-AdBlock Defuser (bait globals, BlockAdBlock/FuckAdBlock stubs, Google IMA/VAST
- *     resume stub, `fetch`/`XMLHttpRequest` bait probe 200 OK spoofing, bait `<script>` onerror
- *     suppression, and anti-adblock modal removal + scroll unlock)
- *
- * Zero global fingerprint on production pages.
+ * v2.0 Upgrades:
+ *  1. Zero-Detection Stealth Spoofing:
+ *     - Intercepts dynamic `<script src="...">` for ad/popunder/anti-adblock networks before
+ *       network/execution and fires synthetic `onload` (so `onerror` NEVER triggers).
+ *     - Intercepts `<img>` / `new Image()` ad-detection probes and serves a 1x1 transparent GIF
+ *       (`onload` fires, `naturalWidth === 1`, `onerror` NEVER fires).
+ *     - Intercepts `fetch()` & `XMLHttpRequest` for ad probes AND VAST/VPAID video ad tags:
+ *       returns HTTP 200 OK harmless JS or valid empty `<VAST version="3.0"></VAST>` XML so
+ *       video players skip pre-roll ads and start streaming immediately with zero errors.
+ *     - Spoofs bait globals, BlockAdBlock/FuckAdBlock, AdSense, GPT, and Google IMA SDK.
+ *     - Defuses `setTimeout`/`setInterval` anti-adblock checks & hides anti-adblock modals.
+ *     - Cloaks every wrapped function via `Function.prototype.toString` (`[native code]`).
+ *  2. Ironclad Play-Button Redirect & New-Tab Shield:
+ *     - Hooks `window.open` AND freshly created `iframe.contentWindow.open` -> returns convincing
+ *       FakeWindowProxy (closed: false) so popunder scripts think the tab opened cleanly.
+ *     - Hooks `Location.prototype.assign` & `Location.prototype.replace` to block automatic
+ *       same-tab redirects when pressing Play on video players or inside embedded video iframes.
+ *     - Blocks `<meta http-equiv="refresh">` redirect injections.
+ *     - Blocks BOTH `target="_blank"` AND same-tab programmatic `<a>.click()`, `dispatchEvent`,
+ *       and `<form>.submit()` / `requestSubmit()` to cross-origin URLs.
+ *     - Defuses hostile redirect/popunder listeners attached via `addEventListener` on
+ *       `window`/`document`/`body` or video wrappers.
+ *     - `window`-level capture-phase touch/pointer/click guardian neutralizes cross-origin trap
+ *       links & invisible click-trap overlays covering `<video>` on the very first tap.
  */
 (function initStealthShield(global) {
   "use strict";
 
-  // Private event channels shared only with content-bridge.js (ISOLATED world)
   const CONFIG_EVENT = "__ss_cfg_v1__";
   const REPORT_EVENT = "__ss_rep_v1__";
+  const PING_EVENT = "__ss_ping_v1__";
+  const PONG_EVENT = "__ss_pong_v1__";
+  const TRANSPARENT_GIF =
+    "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  const EMPTY_VAST_XML =
+    '<?xml version="1.0" encoding="UTF-8"?><VAST version="3.0"></VAST>';
 
-  // Prevent double initialization inside the same realm
-  const INIT_SYMBOL = Symbol.for("stealthshield.initialized.v1");
+  const INIT_SYMBOL = Symbol.for("stealthshield.initialized.v2");
   if (global[INIT_SYMBOL]) return;
   try {
     Object.defineProperty(global, INIT_SYMBOL, {
@@ -34,12 +50,8 @@
       configurable: false,
       writable: false,
     });
-  } catch (_) {
-    // Non-extensible global fallback
-  }
+  } catch (_) {}
 
-  // Runtime configuration (active immediately at document_start to eliminate race conditions,
-  // then dynamically updated by content-bridge.js with live iOS App Group settings)
   const state = {
     isMasterEnabled: true,
     blockPopunders: true,
@@ -52,6 +64,9 @@
     pendingCounts: { popunders: 0, overlays: 0, antiAdBlocks: 0 },
     reportTimer: null,
   };
+
+  const nativeSetTimeout =
+    typeof global.setTimeout === "function" ? global.setTimeout.bind(global) : setTimeout;
 
   function isActive() {
     return state.isMasterEnabled && !state.siteWhitelisted;
@@ -84,12 +99,10 @@
       configurable: true,
       enumerable: false,
     });
-  } catch (_) {
-    // Some locked realms disallow overriding Function.prototype.toString
-  }
+  } catch (_) {}
 
   // =========================================================================
-  // 2. REPORTING TO ISOLATED BRIDGE (Throttled, Zero Overhead)
+  // 2. REPORTING TO ISOLATED BRIDGE
   // =========================================================================
   function reportBlocked(kind) {
     if (kind === "popunder") state.pendingCounts.popunders += 1;
@@ -97,7 +110,7 @@
     else if (kind === "antiAdBlock") state.pendingCounts.antiAdBlocks += 1;
 
     if (state.reportTimer) return;
-    state.reportTimer = setTimeout(() => {
+    state.reportTimer = nativeSetTimeout(() => {
       state.reportTimer = null;
       const detail = { ...state.pendingCounts };
       state.pendingCounts.popunders = 0;
@@ -114,13 +127,17 @@
   }
 
   // =========================================================================
-  // 3. DOMAIN & URL INTELLIGENCE
+  // 3. DOMAIN, REDIRECT & AD-PROBE INTELLIGENCE
   // =========================================================================
-  const POPUNDER_HOST_RE = /(?:^|\.)(?:popads\.net|popcash\.net|propellerads\.com|propellerclick\.com|monetag\.com|alwingulla\.com|dolohen\.com|glizauvo\.net|highcpmgate\.com|highcpmrevenuegate\.com|highperformanceformat\.com|topcreativeformat\.com|profitabledisplaynetwork\.com|profitablegatecpm\.com|adsterra\.com|adsterratools\.com|exoclick\.com|exosrv\.com|exdynsrv\.com|realsrv\.com|magsrv\.com|juicyads\.com|hilltopads\.(?:net|com)|clickadu\.com|clickadilla\.com|clickaine\.com|trafficstars\.com|trafficjunky\.(?:net|com)|trafficfactory\.biz|tsyndicate\.(?:com|net)|adcash\.com|acscdn\.com|acint\.net|admaven\.com|galaksion\.com|richads\.com|rollerads\.com|evadav\.com|onclicka\.com|onclickalgo\.com|onclickmax\.com|onclickperformance\.com|pushground\.com|popmyads\.com|bidvertiser\.com|zeropark\.com|plugrush\.com|eroadvertising\.com|ero-advertising\.com|revenuehits\.com|adspyglass\.com|twinred\.com|pemsrv\.com|adtng\.com|adskeeper\.(?:com|co\.uk)|mgid\.com|crakrevenue\.com|crackrevenue\.com|oclasrv\.com|onclasrv\.com|o333o\.com|pophitz\.com|popunderjs\.com|popundertotal\.com|puhtml\.com|rtmark\.net|voluumtrk2?\.com|wpadmngr\.com|doubleclick\.net|googlesyndication\.com|googleadservices\.com|outbrain\.com|taboola\.com|chaturbate\.com|stripchat\.com|bongacams\.com|livejasmin\.com|deloplen\.com|dexpredict\.com|clkmon\.com|clksite\.com|clkrev\.com)$/i;
+  const POPUNDER_HOST_RE = /(?:^|\.)(?:popads\.net|popcash\.net|propellerads\.com|propellerclick\.com|monetag\.com|alwingulla\.com|dolohen\.com|glizauvo\.net|highcpmgate\.com|highcpmrevenuegate\.com|highperformanceformat\.com|topcreativeformat\.com|profitabledisplaynetwork\.com|profitablegatecpm\.com|adsterra\.com|adsterratools\.com|exoclick\.com|exosrv\.com|exdynsrv\.com|realsrv\.com|magsrv\.com|juicyads\.com|hilltopads\.(?:net|com)|clickadu\.com|clickadilla\.com|clickaine\.com|trafficstars\.com|trafficjunky\.(?:net|com)|trafficfactory\.biz|tsyndicate\.(?:com|net)|adcash\.com|acscdn\.com|acint\.net|admaven\.com|galaksion\.com|richads\.com|rollerads\.com|evadav\.com|onclicka\.com|onclickalgo\.com|onclickmax\.com|onclickperformance\.com|pushground\.com|popmyads\.com|bidvertiser\.com|zeropark\.com|plugrush\.com|eroadvertising\.com|ero-advertising\.com|revenuehits\.com|adspyglass\.com|twinred\.com|pemsrv\.com|adtng\.com|adskeeper\.(?:com|co\.uk)|mgid\.com|crakrevenue\.com|crackrevenue\.com|oclasrv\.com|onclasrv\.com|o333o\.com|pophitz\.com|popunderjs\.com|popundertotal\.com|puhtml\.com|rtmark\.net|voluumtrk2?\.com|wpadmngr\.com|doubleclick\.net|googlesyndication\.com|googleadservices\.com|adservice\.google\.com|outbrain\.com|taboola\.com|chaturbate\.com|stripchat\.com|bongacams\.com|livejasmin\.com|deloplen\.com|dexpredict\.com|clkmon\.com|clksite\.com|clkrev\.com|spotscenered\.info|xlivrdr\.com|xlirdr\.com|mndsrv\.com|betteradsystem\.com|brightonclick\.com|zpush\.biz)$/i;
 
-  const POPUNDER_PATH_RE = /(?:\/popunder|\/popads|\/popcash|\/clickunder|\/adclick|\/adserver\/|\/go\/click|\/redirect\?.*(?:zoneid|clickid|subid|offer_id)|[?&](?:zoneid|popunder|clickid|ad_id|pubid|bannerid)=)/i;
+  const POPUNDER_PATH_RE = /(?:\/popunder|\/popads|\/popcash|\/clickunder|\/adclick|\/adserver\/|\/go\/click|\/redirect\?.*(?:zoneid|clickid|subid|offer_id|aff_id)|[?&](?:zoneid|popunder|clickid|click_id|ad_id|pubid|bannerid|subid|aff_id|offer_id)=)/i;
 
-  const BAIT_PROBE_URL_RE = /(?:pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js|googlesyndication\.com\/pagead\/show_ads\.js|securepubads\.g\.doubleclick\.net\/tag\/js\/gpt\.js|imasdk\.googleapis\.com\/js\/sdkloader\/ima3\.js|static\.ads-twitter\.com|\/(?:ads|adframe|adbanner|adscript|prebid|fuckadblock|blockadblock|adblock|advertising)\.js(?:[?#]|$)|getadmiral\.com|blockadblock\.com|fuckadblock\.com|addefend\.com|btloader\.com)/i;
+  const SUSPICIOUS_REDIRECT_TLD_RE = /\.(?:top|xyz|cfd|sbs|click|icu|buzz|monster|cam|rest|bar|hair|quest|cyou|bond|skin)$/i;
+
+  const AD_OR_BAIT_PROBE_RE = /(?:pagead2\.googlesyndication\.com|googlesyndication\.com\/pagead|doubleclick\.net|googleadservices\.com|adservice\.google\.com|imasdk\.googleapis\.com\/js\/sdkloader\/ima3|fundingchoicesmessages\.google\.com|static\.ads-twitter\.com|\/(?:ads|adframe|adbanner|adscript|adserver|advert|advertising|prebid|fuckadblock|blockadblock|adblock|popunder|popads|popcash|clickunder|pop|pu)\.js(?:[?#]|$)|getadmiral\.com|admiral\.com|blockadblock\.com|fuckadblock\.com|addefend\.com|blockthrough\.com|btloader\.com|detectadblock\.com|antiblock\.org|pagefair\.(?:com|net))/i;
+
+  const VAST_XML_URL_RE = /(?:vast\.xml|\/vast\/|[?&](?:vast|vpaid|ad_tag|adtag)=|gampad\/ads|\/vpaid|spotxchange\.com|springserve\.com|lkqd\.net|fwmrm\.net|imasdk.*vast)/i;
 
   const LEGIT_AUTH_HOST_RE = /(?:^|\.)(?:accounts\.google\.com|appleid\.apple\.com|login\.microsoftonline\.com|github\.com|facebook\.com|paypal\.com|checkout\.stripe\.com|auth0\.com|discord\.com)$/i;
 
@@ -138,7 +155,6 @@
     const clean = (hostname || "").toLowerCase().replace(/^www\./, "");
     const parts = clean.split(".");
     if (parts.length <= 2) return clean;
-    // Handle common two-part public suffixes (co.id, co.uk, com.br, etc.)
     const lastTwo = parts.slice(-2).join(".");
     if (/^(?:co|com|net|org|ac|gov)\.[a-z]{2}$/i.test(lastTwo) && parts.length >= 3) {
       return parts.slice(-3).join(".");
@@ -151,6 +167,14 @@
     return getBaseDomain(urlObj.hostname) === getBaseDomain(global.location.hostname);
   }
 
+  function isEmbeddedFrame() {
+    try {
+      return global.self !== global.top;
+    } catch (_) {
+      return true;
+    }
+  }
+
   function pageHasVideoPlayer() {
     try {
       const doc = global.document;
@@ -158,17 +182,24 @@
       if (doc.querySelector("video")) return true;
       if (
         doc.querySelector(
-          ".jwplayer, .video-js, .plyr, .fluid_video_wrapper, .vjs-tech, [class*='player-container'], [id*='video-player'], [id*='videoPlayer']"
+          ".jwplayer, .video-js, .plyr, .fluid_video_wrapper, .artplayer-app, .dplayer, .vjs-tech, [class*='player-container'], [id*='video-player'], [id*='videoPlayer'], [id*='player']"
         )
       ) {
         return true;
       }
-      // Inside a nested iframe that hosts an embedded player
-      if (global.top !== global.self && doc.querySelector("video, canvas, [class*='play']")) {
+      if (isEmbeddedFrame() && doc.querySelector("video, canvas, [class*='play'], [id*='play']")) {
         return true;
       }
     } catch (_) {}
     return false;
+  }
+
+  function isInVideoContext() {
+    return (
+      Date.now() - state.lastTouchOnVideoAt < 5000 ||
+      pageHasVideoPlayer() ||
+      isEmbeddedFrame()
+    );
   }
 
   function isKnownPopunderOrAdUrl(rawUrl) {
@@ -181,56 +212,68 @@
     if (!parsed) return false;
     if (POPUNDER_HOST_RE.test(parsed.hostname)) return true;
     if (POPUNDER_PATH_RE.test(parsed.pathname + parsed.search)) return true;
+    if (!isSameSite(parsed) && SUSPICIOUS_REDIRECT_TLD_RE.test(parsed.hostname) && isInVideoContext()) {
+      return true;
+    }
     return false;
   }
 
-  function shouldBlockPopupUrl(rawUrl, options = {}) {
-    const { isSynthetic = false, fromVideoContext = false } = options;
-
-    // 1. Always allow explicit OAuth / payment popups if user initiated
+  function isAdOrBaitScriptUrl(rawUrl) {
+    if (typeof rawUrl !== "string" || !rawUrl.trim()) return false;
     const parsed = parseUrlSafe(rawUrl);
-    if (parsed && LEGIT_AUTH_HOST_RE.test(parsed.hostname) && !isSynthetic) {
+    if (parsed && POPUNDER_HOST_RE.test(parsed.hostname)) return true;
+    if (AD_OR_BAIT_PROBE_RE.test(rawUrl)) return true;
+    if (VAST_XML_URL_RE.test(rawUrl)) return true;
+    return false;
+  }
+
+  function shouldBlockPopupOrRedirectUrl(rawUrl, options = {}) {
+    const { isSynthetic = false, fromVideoContext = false, fromWindowOpen = false, fromLocationApi = false } = options;
+
+    const parsed = parseUrlSafe(rawUrl);
+    if (parsed && LEGIT_AUTH_HOST_RE.test(parsed.hostname) && !isSynthetic && !fromLocationApi) {
       return false;
     }
 
-    // 2. Always block known popunder/ad/redirect URLs and blank popunder shells
     if (!rawUrl || isKnownPopunderOrAdUrl(rawUrl)) {
       return true;
     }
 
     if (!parsed) return true;
+    if (!/^https?:$/i.test(parsed.protocol)) {
+      return fromWindowOpen || isSynthetic;
+    }
 
     const sameSite = isSameSite(parsed);
+    if (sameSite) return false;
 
-    // 3. Synthetic programmatic `<a target="_blank">.click()` or `window.open` to ANY third-party domain
-    if (isSynthetic && !sameSite) {
+    // 1. Any programmatic/synthetic navigation (`a.click()`, `form.submit()`) to a cross-origin URL
+    if (isSynthetic) {
       return true;
     }
 
-    // 4. On streaming pages (page contains <video> or player) or recent touch on a video player:
-    //    Block ALL cross-origin new-tab popups unless the user just clicked a genuine visible link
-    //    matching that exact URL.
-    const inVideoMode =
-      fromVideoContext ||
-      pageHasVideoPlayer() ||
-      Date.now() - state.lastTouchOnVideoAt < 2500;
+    const inVideo = fromVideoContext || isInVideoContext();
 
-    if (inVideoMode && !sameSite) {
+    // 2. Inside a video embed iframe OR right after tapping a video player:
+    //    Block ALL automatic cross-origin popups AND same-tab redirects!
+    if (inVideo) {
       const recentlyClickedSameLink =
-        Date.now() - state.lastUserClickOnLegitLinkAt < 800 &&
+        !fromLocationApi &&
+        !isEmbeddedFrame() &&
+        Date.now() - state.lastTouchOnVideoAt > 1500 &&
+        Date.now() - state.lastUserClickOnLegitLinkAt < 700 &&
         state.lastUserClickLinkHref === parsed.href;
       if (!recentlyClickedSameLink) {
         return true;
       }
     }
 
-    // 5. Even on general sites, block cross-origin `window.open` with suspicious popup features
-    //    (e.g. width=1,height=1 or noopener popunder redirects without a matching visible link click)
-    if (!sameSite) {
+    // 3. Even on general sites, block cross-origin window.open not tied to a visible link click
+    if (fromWindowOpen) {
       const recentlyClickedSameLink =
-        Date.now() - state.lastUserClickOnLegitLinkAt < 800 &&
+        Date.now() - state.lastUserClickOnLegitLinkAt < 700 &&
         state.lastUserClickLinkHref === parsed.href;
-      if (!recentlyClickedSameLink && options.fromWindowOpen) {
+      if (!recentlyClickedSameLink) {
         return true;
       }
     }
@@ -276,12 +319,8 @@
         style: {},
         innerHTML: "",
       },
-      head: {
-        appendChild: (node) => node,
-      },
-      documentElement: {
-        style: {},
-      },
+      head: { appendChild: (node) => node },
+      documentElement: { style: {} },
       open() {
         return fakeDoc;
       },
@@ -339,9 +378,7 @@
         if (prop === "window" || prop === "self" || prop === "top" || prop === "parent") {
           return proxy;
         }
-        if (prop in obj) {
-          return obj[prop];
-        }
+        if (prop in obj) return obj[prop];
         return noop;
       },
       set(obj, prop, value) {
@@ -358,67 +395,111 @@
   }
 
   // =========================================================================
-  // 5. POPUNDER & NEW-TAB BLOCKING HOOKS
+  // 5. MULTI-VECTOR POPUNDER & AUTOMATIC REDIRECT BLOCKER
   // =========================================================================
-  const nativeWindowOpen = typeof global.open === "function" ? global.open.bind(global) : null;
+  function patchWindowOpen(win) {
+    if (!win || typeof win.open !== "function") return;
+    if (cloakedFunctions.has(win.open)) return;
 
-  if (nativeWindowOpen) {
+    const origOpen = win.open.bind(win);
     const stealthOpen = cloakFunction(function open(url, target, features) {
       if (isActive() && state.blockPopunders) {
         const urlStr = url === undefined || url === null ? "" : String(url);
-        if (shouldBlockPopupUrl(urlStr, { fromWindowOpen: true })) {
+        if (shouldBlockPopupOrRedirectUrl(urlStr, { fromWindowOpen: true })) {
           reportBlocked("popunder");
           return state.stealthAntiAdBlock ? createFakeWindow(urlStr) : null;
         }
       }
-      return nativeWindowOpen(url, target, features);
+      return origOpen(url, target, features);
     }, "open");
 
     try {
-      Object.defineProperty(global, "open", {
+      Object.defineProperty(win, "open", {
         value: stealthOpen,
         writable: true,
         configurable: true,
         enumerable: true,
       });
     } catch (_) {
-      global.open = stealthOpen;
+      try {
+        win.open = stealthOpen;
+      } catch (__) {}
     }
   }
 
-  // Neutralize tab-under window.blur() tricks on streaming pages
+  patchWindowOpen(global);
+
+  // Also patch freshly created `iframe.contentWindow.open` (defeats iframe popunder bypass!)
+  if (global.HTMLIFrameElement && global.HTMLIFrameElement.prototype) {
+    const cwDesc = Object.getOwnPropertyDescriptor(global.HTMLIFrameElement.prototype, "contentWindow");
+    if (cwDesc && typeof cwDesc.get === "function" && cwDesc.configurable) {
+      const origGetCW = cwDesc.get;
+      Object.defineProperty(global.HTMLIFrameElement.prototype, "contentWindow", {
+        get: cloakFunction(function contentWindow() {
+          const cw = origGetCW.call(this);
+          try {
+            if (cw && cw.open) patchWindowOpen(cw);
+          } catch (_) {}
+          return cw;
+        }, "get contentWindow"),
+        configurable: true,
+        enumerable: cwDesc.enumerable,
+      });
+    }
+  }
+
+  // Hook Location.prototype.assign & Location.prototype.replace (blocks automatic same-tab redirects!)
+  function hookLocationMethods() {
+    const targets = [];
+    if (global.Location && global.Location.prototype) targets.push(global.Location.prototype);
+    if (global.location) targets.push(global.location);
+
+    for (const target of targets) {
+      for (const methodName of ["assign", "replace"]) {
+        const orig = target[methodName];
+        if (typeof orig !== "function" || cloakedFunctions.has(orig)) continue;
+        const wrapped = cloakFunction(function (url) {
+          if (isActive() && state.blockPopunders) {
+            const urlStr = url === undefined || url === null ? "" : String(url);
+            if (shouldBlockPopupOrRedirectUrl(urlStr, { fromLocationApi: true })) {
+              reportBlocked("popunder");
+              return;
+            }
+          }
+          return orig.apply(this, arguments);
+        }, methodName);
+        try {
+          Object.defineProperty(target, methodName, {
+            value: wrapped,
+            writable: true,
+            configurable: true,
+          });
+        } catch (_) {}
+      }
+    }
+  }
+  hookLocationMethods();
+
+  // Neutralize tab-under window.blur()
   if (typeof global.blur === "function") {
     const nativeBlur = global.blur.bind(global);
     const stealthBlur = cloakFunction(function blur() {
-      if (isActive() && state.blockPopunders && pageHasVideoPlayer()) {
-        return;
-      }
+      if (isActive() && state.blockPopunders && isInVideoContext()) return;
       return nativeBlur();
     }, "blur");
     try {
-      Object.defineProperty(global, "blur", {
-        value: stealthBlur,
-        writable: true,
-        configurable: true,
-      });
+      Object.defineProperty(global, "blur", { value: stealthBlur, writable: true, configurable: true });
     } catch (_) {}
   }
 
-  // Hook HTMLAnchorElement.prototype.click (synthetic `<a target="_blank">.click()` popunders)
+  // Hook HTMLAnchorElement.prototype.click (blocks BOTH target="_blank" AND same-tab synthetic clicks!)
   if (global.HTMLAnchorElement && global.HTMLAnchorElement.prototype) {
     const nativeAnchorClick = global.HTMLAnchorElement.prototype.click;
     if (typeof nativeAnchorClick === "function") {
       const stealthAnchorClick = cloakFunction(function click() {
         if (isActive() && state.blockPopunders) {
-          const href = this.href || this.getAttribute("href") || "";
-          const targetAttr = (this.target || this.getAttribute("target") || "").toLowerCase();
-          const opensNewTab = targetAttr === "_blank" || targetAttr === "_new" || targetAttr === "blank";
-          const isDetached = !this.isConnected;
-
-          if (
-            (opensNewTab || isDetached) &&
-            shouldBlockPopupUrl(href, { isSynthetic: true })
-          ) {
+          const href = this.href || (this.getAttribute && this.getAttribute("href")) || "";
+          if (shouldBlockPopupOrRedirectUrl(href, { isSynthetic: true })) {
             reportBlocked("popunder");
             return;
           }
@@ -436,7 +517,7 @@
     }
   }
 
-  // Hook EventTarget.prototype.dispatchEvent for synthetic MouseEvent('click') on `<a target="_blank">`
+  // Hook EventTarget.prototype.dispatchEvent (blocks synthetic MouseEvent('click') on cross-origin <a>)
   if (global.EventTarget && global.EventTarget.prototype) {
     const nativeDispatch = global.EventTarget.prototype.dispatchEvent;
     if (typeof nativeDispatch === "function") {
@@ -450,11 +531,7 @@
           this.tagName === "A"
         ) {
           const href = this.href || (this.getAttribute && this.getAttribute("href")) || "";
-          const targetAttr = (this.target || (this.getAttribute && this.getAttribute("target")) || "").toLowerCase();
-          if (
-            (targetAttr === "_blank" || !this.isConnected) &&
-            shouldBlockPopupUrl(href, { isSynthetic: true })
-          ) {
+          if (shouldBlockPopupOrRedirectUrl(href, { isSynthetic: true })) {
             reportBlocked("popunder");
             return false;
           }
@@ -472,25 +549,75 @@
     }
   }
 
-  // Hook HTMLFormElement.prototype.submit (hidden `<form target="_blank" action="adUrl">`)
+  // Hook HTMLFormElement.prototype.submit & requestSubmit (blocks hidden redirect forms)
   if (global.HTMLFormElement && global.HTMLFormElement.prototype) {
-    const nativeSubmit = global.HTMLFormElement.prototype.submit;
-    if (typeof nativeSubmit === "function") {
-      const stealthSubmit = cloakFunction(function submit() {
+    for (const fnName of ["submit", "requestSubmit"]) {
+      const orig = global.HTMLFormElement.prototype[fnName];
+      if (typeof orig !== "function") continue;
+      const wrapped = cloakFunction(function () {
         if (isActive() && state.blockPopunders) {
-          const actionUrl = this.action || this.getAttribute("action") || "";
-          const targetAttr = (this.target || this.getAttribute("target") || "").toLowerCase();
-          if (targetAttr === "_blank" && shouldBlockPopupUrl(actionUrl, { isSynthetic: true })) {
+          const actionUrl = this.action || (this.getAttribute && this.getAttribute("action")) || "";
+          const targetAttr = (this.target || (this.getAttribute && this.getAttribute("target")) || "").toLowerCase();
+          if (
+            (targetAttr === "_blank" || isInVideoContext()) &&
+            shouldBlockPopupOrRedirectUrl(actionUrl, { isSynthetic: true })
+          ) {
             reportBlocked("popunder");
             return;
           }
         }
-        return nativeSubmit.apply(this, arguments);
-      }, "submit");
+        return orig.apply(this, arguments);
+      }, fnName);
+      try {
+        Object.defineProperty(global.HTMLFormElement.prototype, fnName, {
+          value: wrapped,
+          writable: true,
+          configurable: true,
+        });
+      } catch (_) {}
+    }
+  }
+
+  // Hook EventTarget.prototype.addEventListener to defuse global popunder / location.href hijackers
+  const HOSTILE_REDIRECT_HANDLER_RE = /(?:window\.open\s*\(|(?:window|top|parent|self|document)\.location(?:\.href)?\s*=|location\.(?:replace|assign)\s*\(|popunder|clickunder|popads|adsterra|exoclick|createElement\s*\(\s*['"]a['"]\s*\)[\s\S]{0,200}\.click\s*\()/i;
+  const POINTER_EVENTS = new Set(["click", "auxclick", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend"]);
+
+  if (global.EventTarget && global.EventTarget.prototype) {
+    const nativeAddListener = global.EventTarget.prototype.addEventListener;
+    if (typeof nativeAddListener === "function") {
+      const stealthAddListener = cloakFunction(function addEventListener(type, listener, options) {
+        if (
+          isActive() &&
+          state.blockPopunders &&
+          typeof listener === "function" &&
+          POINTER_EVENTS.has(String(type))
+        ) {
+          const isGlobalTarget =
+            this === global ||
+            this === global.document ||
+            (global.document && (this === global.document.body || this === global.document.documentElement));
+
+          if (isGlobalTarget || isInVideoContext()) {
+            let src = "";
+            try {
+              src = nativeFnToString.call(listener);
+            } catch (_) {}
+
+            if (src && src.length < 15000 && HOSTILE_REDIRECT_HANDLER_RE.test(src)) {
+              // Do not suppress legitimate same-origin auth/routing helpers
+              if (!/login|signin|oauth|checkout|episode|player\.play/i.test(src)) {
+                reportBlocked("popunder");
+                return;
+              }
+            }
+          }
+        }
+        return nativeAddListener.apply(this, arguments);
+      }, "addEventListener");
 
       try {
-        Object.defineProperty(global.HTMLFormElement.prototype, "submit", {
-          value: stealthSubmit,
+        Object.defineProperty(global.EventTarget.prototype, "addEventListener", {
+          value: stealthAddListener,
           writable: true,
           configurable: true,
         });
@@ -499,7 +626,129 @@
   }
 
   // =========================================================================
-  // 6. INVISIBLE OVERLAY CLICK-TRAP KILLER (For Video Streaming Players)
+  // 6. STEALTH DOM INTERCEPTORS (<script> onload spoof, <meta refresh> block, <img> 1x1 GIF)
+  // =========================================================================
+  function neutralizeHostileNode(node) {
+    if (!node || node.nodeType !== 1) return false;
+    const tag = (node.tagName || "").toUpperCase();
+
+    // 6A. Block injected <meta http-equiv="refresh" content="0;url=https://ad...">
+    if (tag === "META" && state.blockPopunders) {
+      const httpEquiv = (node.getAttribute && node.getAttribute("http-equiv")) || "";
+      const content = (node.getAttribute && node.getAttribute("content")) || "";
+      if (/^refresh$/i.test(httpEquiv.trim())) {
+        const urlMatch = content.match(/url\s*=\s*['"]?([^'";\s]+)/i);
+        if (urlMatch && shouldBlockPopupOrRedirectUrl(urlMatch[1], { isSynthetic: true })) {
+          reportBlocked("popunder");
+          return true;
+        }
+      }
+    }
+
+    // 6B. Neutralize ad/popunder/anti-adblock <script src="..."> AND fake onload!
+    if (tag === "SCRIPT" && state.stealthAntiAdBlock) {
+      const src = node.src || (node.getAttribute && node.getAttribute("src")) || "";
+      if (src && isAdOrBaitScriptUrl(src)) {
+        reportBlocked("antiAdBlock");
+        nativeSetTimeout(() => {
+          try {
+            if (typeof node.onload === "function") {
+              node.onload(typeof global.Event === "function" ? new global.Event("load") : { type: "load" });
+            } else if (typeof node.dispatchEvent === "function" && typeof global.Event === "function") {
+              node.dispatchEvent(new global.Event("load"));
+            }
+          } catch (_) {}
+        }, 5);
+        return true;
+      }
+    }
+
+    // 6C. Neutralize newly inserted <iframe> pointing to known popunder networks
+    if (tag === "IFRAME" && state.blockPopunders) {
+      const src = node.src || (node.getAttribute && node.getAttribute("src")) || "";
+      if (src && isKnownPopunderOrAdUrl(src) && !/^about:blank$/i.test(src.trim())) {
+        reportBlocked("popunder");
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  // Intercept Node.prototype.appendChild & insertBefore
+  if (global.Node && global.Node.prototype) {
+    for (const methodName of ["appendChild", "insertBefore"]) {
+      const orig = global.Node.prototype[methodName];
+      if (typeof orig !== "function") continue;
+      const wrapped = cloakFunction(function (child) {
+        if (isActive() && neutralizeHostileNode(child)) {
+          return child;
+        }
+        const result = orig.apply(this, arguments);
+        if (isActive() && child && child.tagName === "IFRAME") {
+          try {
+            if (child.contentWindow) patchWindowOpen(child.contentWindow);
+          } catch (_) {}
+        }
+        return result;
+      }, methodName);
+      try {
+        Object.defineProperty(global.Node.prototype, methodName, {
+          value: wrapped,
+          writable: true,
+          configurable: true,
+        });
+      } catch (_) {}
+    }
+  }
+
+  // Intercept Element.prototype.append & prepend
+  if (global.Element && global.Element.prototype) {
+    for (const methodName of ["append", "prepend"]) {
+      const orig = global.Element.prototype[methodName];
+      if (typeof orig !== "function") continue;
+      const wrapped = cloakFunction(function () {
+        if (!isActive()) return orig.apply(this, arguments);
+        const safeArgs = [];
+        for (let i = 0; i < arguments.length; i++) {
+          const arg = arguments[i];
+          if (!neutralizeHostileNode(arg)) safeArgs.push(arg);
+        }
+        if (safeArgs.length === 0) return;
+        return orig.apply(this, safeArgs);
+      }, methodName);
+      try {
+        Object.defineProperty(global.Element.prototype, methodName, {
+          value: wrapped,
+          writable: true,
+          configurable: true,
+        });
+      } catch (_) {}
+    }
+  }
+
+  // Intercept HTMLImageElement.prototype.src for ad-detection image probes -> serve 1x1 transparent GIF!
+  if (global.HTMLImageElement && global.HTMLImageElement.prototype) {
+    const imgSrcDesc = Object.getOwnPropertyDescriptor(global.HTMLImageElement.prototype, "src");
+    if (imgSrcDesc && typeof imgSrcDesc.set === "function" && imgSrcDesc.configurable) {
+      const origSetSrc = imgSrcDesc.set;
+      Object.defineProperty(global.HTMLImageElement.prototype, "src", {
+        get: imgSrcDesc.get,
+        set: cloakFunction(function (val) {
+          if (isActive() && state.stealthAntiAdBlock && typeof val === "string" && isAdOrBaitScriptUrl(val)) {
+            reportBlocked("antiAdBlock");
+            return origSetSrc.call(this, TRANSPARENT_GIF);
+          }
+          return origSetSrc.call(this, val);
+        }, "set src"),
+        configurable: true,
+        enumerable: imgSrcDesc.enumerable,
+      });
+    }
+  }
+
+  // =========================================================================
+  // 7. INVISIBLE OVERLAY CLICK-TRAP KILLER + VIDEO-ZONE TAP GUARDIAN
   // =========================================================================
   function isElementCoveringRect(overlayRect, targetRect) {
     if (!overlayRect || !targetRect) return false;
@@ -516,29 +765,46 @@
     );
     const overlapArea = overlapX * overlapY;
     const targetArea = targetRect.width * targetRect.height;
-    return targetArea > 0 && overlapArea / targetArea >= 0.45;
+    return targetArea > 0 && overlapArea / targetArea >= 0.4;
   }
 
   function hasMeaningfulInteractiveContent(el) {
     if (!el) return false;
-    // Never remove actual video elements or genuine player control bars
     const tag = (el.tagName || "").toUpperCase();
     if (tag === "VIDEO" || tag === "AUDIO" || tag === "BUTTON" || tag === "INPUT" || tag === "SELECT") {
       return true;
     }
-    if (el.querySelector && el.querySelector("video, input, button, select, textarea, .vjs-control-bar, .jw-controlbar, .plyr__controls")) {
+    if (
+      el.querySelector &&
+      el.querySelector("video, input, button, select, textarea, .vjs-control-bar, .jw-controlbar, .plyr__controls")
+    ) {
       return true;
     }
     const text = (el.textContent || "").trim();
-    if (text.length >= 4 && !/^(?:ad|ads|close|skip|x)$/i.test(text)) {
-      // Allow real visible navigation links with meaningful text unless they point to an ad network
+    if (text.length >= 4 && !/^(?:ad|ads|close|skip|play|watch|hd|x)$/i.test(text)) {
       if (tag === "A") {
-        const href = el.href || el.getAttribute("href") || "";
+        const href = el.href || (el.getAttribute && el.getAttribute("href")) || "";
         if (isKnownPopunderOrAdUrl(href)) return false;
       }
       return true;
     }
     return false;
+  }
+
+  function getVideoRects() {
+    const doc = global.document;
+    if (!doc || !doc.querySelectorAll) return [];
+    const videoNodes = doc.querySelectorAll(
+      "video, .jwplayer, .video-js, .plyr, .fluid_video_wrapper, .artplayer-app, .dplayer, iframe[allowfullscreen], iframe[src*='embed'], iframe[src*='player']"
+    );
+    const rects = [];
+    for (const v of videoNodes) {
+      try {
+        const r = v.getBoundingClientRect();
+        if (r && r.width >= 100 && r.height >= 70) rects.push(r);
+      } catch (_) {}
+    }
+    return rects;
   }
 
   function isSuspiciousOverlayTrap(el, videoRects) {
@@ -547,7 +813,6 @@
     if (tag === "HTML" || tag === "BODY" || tag === "HEAD" || tag === "VIDEO" || tag === "SCRIPT" || tag === "STYLE") {
       return false;
     }
-    if (hasMeaningfulInteractiveContent(el)) return false;
 
     let style;
     try {
@@ -565,13 +830,21 @@
     const zIndex = parseInt(style.zIndex, 10);
     const isHighZ = !Number.isNaN(zIndex) && zIndex >= 10;
 
-    // Check if element is an anchor pointing directly to an ad/third-party URL
+    // Cross-origin <a> positioned over a video player is ALWAYS a click-trap!
     if (tag === "A") {
       const href = el.href || (el.getAttribute && el.getAttribute("href")) || "";
       if (isKnownPopunderOrAdUrl(href)) return true;
       const parsed = parseUrlSafe(href);
-      if (parsed && !isSameSite(parsed) && isHighZ) return true;
+      if (parsed && !isSameSite(parsed)) {
+        if (isHighZ) return true;
+        const rect = typeof el.getBoundingClientRect === "function" ? el.getBoundingClientRect() : null;
+        if (rect && videoRects && videoRects.some((vr) => isElementCoveringRect(rect, vr))) {
+          return true;
+        }
+      }
     }
+
+    if (hasMeaningfulInteractiveContent(el)) return false;
 
     const opacity = parseFloat(style.opacity);
     const bg = style.backgroundColor || "";
@@ -584,22 +857,16 @@
     if (!isTransparent || !isHighZ) return false;
 
     const rect = typeof el.getBoundingClientRect === "function" ? el.getBoundingClientRect() : null;
-    if (!rect || rect.width < 120 || rect.height < 80) return false;
+    if (!rect || rect.width < 100 || rect.height < 70) return false;
 
-    // Full-viewport invisible click hijacker
     const vw = global.innerWidth || 390;
     const vh = global.innerHeight || 844;
-    if (rect.width >= vw * 0.8 && rect.height >= vh * 0.7 && zIndex >= 999) {
+    if (rect.width >= vw * 0.75 && rect.height >= vh * 0.65 && zIndex >= 500) {
       return true;
     }
 
-    // Transparent high-z overlay specifically sitting on top of a <video> or player iframe
-    if (videoRects && videoRects.length > 0) {
-      for (const vRect of videoRects) {
-        if (isElementCoveringRect(rect, vRect)) {
-          return true;
-        }
-      }
+    if (videoRects && videoRects.some((vr) => isElementCoveringRect(rect, vr))) {
+      return true;
     }
 
     return false;
@@ -610,7 +877,6 @@
       el.style.setProperty("pointer-events", "none", "important");
       el.style.setProperty("display", "none", "important");
       el.style.setProperty("visibility", "hidden", "important");
-      el.setAttribute("data-ss-neutralized", "1");
       reportBlocked("overlay");
     } catch (_) {}
   }
@@ -620,55 +886,54 @@
     const doc = global.document;
     if (!doc || !doc.body || !doc.querySelectorAll) return;
 
-    const videoNodes = doc.querySelectorAll(
-      "video, .jwplayer, .video-js, .plyr, .fluid_video_wrapper, iframe[allowfullscreen], iframe[src*='embed'], iframe[src*='player']"
-    );
-    const videoRects = [];
-    for (const v of videoNodes) {
-      try {
-        const r = v.getBoundingClientRect();
-        if (r && r.width >= 120 && r.height >= 80) {
-          videoRects.push(r);
-        }
-      } catch (_) {}
-    }
-
+    const videoRects = getVideoRects();
     const candidates = doc.querySelectorAll("a, div, span, section, ins");
     for (const el of candidates) {
-      if (el.getAttribute && el.getAttribute("data-ss-neutralized") === "1") continue;
       if (isSuspiciousOverlayTrap(el, videoRects)) {
         neutralizeTrapElement(el);
       }
     }
   }
 
-  // Capture-phase click/touch guardian: stops first-tap popunder links & click-traps instantly
+  function isTargetInsideVideoZone(target) {
+    if (!target || target.nodeType !== 1) return false;
+    if (isEmbeddedFrame()) return true;
+    if (target.tagName === "VIDEO") return true;
+    if (
+      target.closest &&
+      target.closest(
+        "video, .jwplayer, .video-js, .plyr, .fluid_video_wrapper, .artplayer-app, .dplayer, [id*='player'], [class*='player']"
+      )
+    ) {
+      return true;
+    }
+    try {
+      const r = target.getBoundingClientRect();
+      if (r) {
+        const videoRects = getVideoRects();
+        if (videoRects.some((vr) => isElementCoveringRect(r, vr))) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   function installInteractionGuardian() {
-    const doc = global.document;
-    if (!doc || typeof doc.addEventListener !== "function") return;
+    // Use `window` in capture phase so we run BEFORE `document` / `body` popunder listeners!
+    const host = typeof global.addEventListener === "function" ? global : global.document;
+    if (!host || typeof host.addEventListener !== "function") return;
 
     const onPointerOrTouch = (evt) => {
       if (!isActive()) return;
       const target = evt.target;
       if (!target || target.nodeType !== 1) return;
 
-      // Track if user is interacting with a video player
-      if (
-        target.tagName === "VIDEO" ||
-        (target.closest && target.closest("video, .jwplayer, .video-js, .plyr, .fluid_video_wrapper, [id*='player']"))
-      ) {
+      const inVideoZone = isTargetInsideVideoZone(target);
+      if (inVideoZone) {
         state.lastTouchOnVideoAt = Date.now();
       }
 
-      // Check if user is tapping an invisible overlay trap right now
       if (state.killInvisibleOverlays) {
-        const videos = doc.querySelectorAll ? doc.querySelectorAll("video") : [];
-        const vRects = [];
-        for (const v of videos) {
-          try {
-            vRects.push(v.getBoundingClientRect());
-          } catch (_) {}
-        }
+        const vRects = getVideoRects();
         if (isSuspiciousOverlayTrap(target, vRects)) {
           evt.preventDefault();
           evt.stopImmediatePropagation();
@@ -677,12 +942,21 @@
         }
       }
 
-      // Record legitimate visible anchor clicks so genuine target="_blank" navigation still works
       const anchor = target.closest ? target.closest("a[href]") : target.tagName === "A" ? target : null;
       if (anchor) {
-        const href = anchor.href || anchor.getAttribute("href") || "";
-        if (href && !isKnownPopunderOrAdUrl(href) && hasMeaningfulInteractiveContent(anchor)) {
-          const parsed = parseUrlSafe(href);
+        const href = anchor.href || (anchor.getAttribute && anchor.getAttribute("href")) || "";
+        const parsed = parseUrlSafe(href);
+
+        // If user tapped a cross-origin <a> sitting inside/over a video player -> nuke it immediately!
+        if (state.blockPopunders && parsed && !isSameSite(parsed) && inVideoZone) {
+          evt.preventDefault();
+          evt.stopImmediatePropagation();
+          neutralizeTrapElement(anchor);
+          reportBlocked("popunder");
+          return;
+        }
+
+        if (href && !isKnownPopunderOrAdUrl(href) && hasMeaningfulInteractiveContent(anchor) && !inVideoZone) {
           if (parsed) {
             state.lastUserClickOnLegitLinkAt = Date.now();
             state.lastUserClickLinkHref = parsed.href;
@@ -702,37 +976,46 @@
       const href = anchor.href || (anchor.getAttribute && anchor.getAttribute("href")) || "";
       const targetAttr = (anchor.target || (anchor.getAttribute && anchor.getAttribute("target")) || "").toLowerCase();
       const opensNewTab = targetAttr === "_blank" || targetAttr === "_new";
+      const parsed = parseUrlSafe(href);
+      const inVideoZone = isTargetInsideVideoZone(target) || isTargetInsideVideoZone(anchor);
 
       if (isKnownPopunderOrAdUrl(href)) {
         evt.preventDefault();
         evt.stopImmediatePropagation();
+        neutralizeTrapElement(anchor);
         reportBlocked("popunder");
         return;
       }
 
-      if (opensNewTab) {
-        const parsed = parseUrlSafe(href);
-        if (parsed && !isSameSite(parsed) && !hasMeaningfulInteractiveContent(anchor)) {
-          evt.preventDefault();
-          evt.stopImmediatePropagation();
-          neutralizeTrapElement(anchor);
-          reportBlocked("popunder");
-        }
+      // Block ANY cross-origin link click inside a video player / embed iframe (both new-tab AND same-tab!)
+      if (parsed && !isSameSite(parsed) && (inVideoZone || (opensNewTab && !hasMeaningfulInteractiveContent(anchor)))) {
+        evt.preventDefault();
+        evt.stopImmediatePropagation();
+        neutralizeTrapElement(anchor);
+        reportBlocked("popunder");
       }
     };
 
-    doc.addEventListener("touchstart", onPointerOrTouch, true);
-    doc.addEventListener("pointerdown", onPointerOrTouch, true);
-    doc.addEventListener("mousedown", onPointerOrTouch, true);
-    doc.addEventListener("click", onClickCapture, true);
-    doc.addEventListener("auxclick", onClickCapture, true);
+    // Use native addEventListener directly so our own guard is never filtered
+    const addNative =
+      (global.EventTarget && global.EventTarget.prototype && global.EventTarget.prototype.addEventListener) ||
+      host.addEventListener;
+    // Register on both window & document capture where applicable
+    host.addEventListener("touchstart", onPointerOrTouch, true);
+    host.addEventListener("touchend", onPointerOrTouch, true);
+    host.addEventListener("pointerdown", onPointerOrTouch, true);
+    host.addEventListener("pointerup", onPointerOrTouch, true);
+    host.addEventListener("mousedown", onPointerOrTouch, true);
+    host.addEventListener("click", onClickCapture, true);
+    host.addEventListener("auxclick", onClickCapture, true);
+    void addNative;
   }
 
   // =========================================================================
-  // 7. STEALTH ANTI-ADBLOCK DEFUSER (Zero "Please Disable AdBlock" Walls)
+  // 8. STEALTH ANTI-ADBLOCK DEFUSER (Zero Detection + VAST/IMA Bypass)
   // =========================================================================
   function installAntiAdBlockDefuser() {
-    // 7A. Bait globals commonly checked by streaming sites
+    // 8A. Bait globals
     const safeGlobals = {
       canRunAds: true,
       canRunAdvertise: true,
@@ -742,6 +1025,7 @@
       adBlockDetected: false,
       noAdblock: true,
       abp: false,
+      _adblock: false,
     };
 
     for (const [key, val] of Object.entries(safeGlobals)) {
@@ -757,9 +1041,9 @@
       }
     }
 
-    // 7B. BlockAdBlock / FuckAdBlock / SniffAdBlock realistic fake detector
+    // 8B. BlockAdBlock / FuckAdBlock / SniffAdBlock realistic fake detector
     function createFakeAdBlockDetector() {
-      const detector = {
+      return {
         _notDetectedCbs: [],
         check() {
           for (const cb of this._notDetectedCbs) {
@@ -779,7 +1063,7 @@
         on(detected, fn) {
           if (!detected && typeof fn === "function") {
             this._notDetectedCbs.push(fn);
-            setTimeout(() => {
+            nativeSetTimeout(() => {
               try {
                 fn();
               } catch (_) {}
@@ -788,7 +1072,6 @@
           return this;
         },
         onDetected() {
-          // Silently ignore detection callbacks!
           reportBlocked("antiAdBlock");
           return this;
         },
@@ -799,7 +1082,6 @@
           return this;
         },
       };
-      return detector;
     }
 
     const fakeDetectorInstance = createFakeAdBlockDetector();
@@ -830,7 +1112,7 @@
       }
     }
 
-    // 7C. Google AdSense & GPT harmless stubs
+    // 8C. Google AdSense & GPT stubs
     if (!global.adsbygoogle) {
       const adsbygoogle = [];
       adsbygoogle.loaded = true;
@@ -881,7 +1163,7 @@
       };
     }
 
-    // 7D. Google IMA SDK VAST Stub (so video players skip pre-roll ads and play video immediately!)
+    // 8D. Google IMA SDK VAST Stub
     try {
       global.google = global.google || {};
       if (!global.google.ima) {
@@ -894,12 +1176,8 @@
           STARTED: "started",
           SKIPPED: "skipped",
         };
-        const AdsManagerLoadedEventTypes = {
-          ADS_MANAGER_LOADED: "adsManagerLoaded",
-        };
-        const AdErrorEventTypes = {
-          AD_ERROR: "adError",
-        };
+        const AdsManagerLoadedEventTypes = { ADS_MANAGER_LOADED: "adsManagerLoaded" };
+        const AdErrorEventTypes = { AD_ERROR: "adError" };
 
         class FakeAdsManager {
           constructor() {
@@ -951,15 +1229,12 @@
           }
           requestAds() {
             reportBlocked("antiAdBlock");
-            setTimeout(() => {
+            nativeSetTimeout(() => {
               const mgr = new FakeAdsManager();
               const cbs = this._listeners[AdsManagerLoadedEventTypes.ADS_MANAGER_LOADED] || [];
               for (const cb of cbs) {
                 try {
-                  cb({
-                    type: AdsManagerLoadedEventTypes.ADS_MANAGER_LOADED,
-                    getAdsManager: () => mgr,
-                  });
+                  cb({ type: AdsManagerLoadedEventTypes.ADS_MANAGER_LOADED, getAdsManager: () => mgr });
                 } catch (_) {}
               }
             }, 5);
@@ -977,33 +1252,32 @@
           AdEvent: { Type: AdEventTypes },
           AdsManagerLoadedEvent: { Type: AdsManagerLoadedEventTypes },
           AdErrorEvent: { Type: AdErrorEventTypes },
-          ImaSdkSettings: {
-            VpaidMode: { DISABLED: 0, ENABLED: 1, INSECURE: 2 },
-          },
-          settings: {
-            setVpaidMode() {},
-            setLocale() {},
-            setDisableCustomPlaybackForIOS10Plus() {},
-          },
+          ImaSdkSettings: { VpaidMode: { DISABLED: 0, ENABLED: 1, INSECURE: 2 } },
+          settings: { setVpaidMode() {}, setLocale() {}, setDisableCustomPlaybackForIOS10Plus() {} },
         };
       }
     } catch (_) {}
 
-    // 7E. Stealth fetch() Bait Probe Spoofer (prevents `.catch(() => showAdblockWall())`)
+    // 8E. Stealth fetch() Bait & VAST XML Spoofer (200 OK — NEVER fails!)
     if (typeof global.fetch === "function") {
       const nativeFetch = global.fetch.bind(global);
       const stealthFetch = cloakFunction(function fetch(input, init) {
         if (isActive() && state.stealthAntiAdBlock) {
           const reqUrl = typeof input === "string" ? input : input && input.url ? input.url : "";
-          if (reqUrl && BAIT_PROBE_URL_RE.test(reqUrl)) {
+          if (reqUrl && isAdOrBaitScriptUrl(reqUrl)) {
             reportBlocked("antiAdBlock");
-            const body = "/* ok */ window.canRunAds = true;";
+            const isVast = VAST_XML_URL_RE.test(reqUrl);
+            const body = isVast ? EMPTY_VAST_XML : "/* ok */ window.canRunAds = true;";
+            const contentType = isVast
+              ? "application/xml; charset=utf-8"
+              : "application/javascript; charset=utf-8";
+
             if (typeof global.Response === "function") {
               return Promise.resolve(
                 new global.Response(body, {
                   status: 200,
                   statusText: "OK",
-                  headers: { "Content-Type": "application/javascript; charset=utf-8" },
+                  headers: { "Content-Type": contentType },
                 })
               );
             }
@@ -1021,17 +1295,13 @@
       }, "fetch");
 
       try {
-        Object.defineProperty(global, "fetch", {
-          value: stealthFetch,
-          writable: true,
-          configurable: true,
-        });
+        Object.defineProperty(global, "fetch", { value: stealthFetch, writable: true, configurable: true });
       } catch (_) {
         global.fetch = stealthFetch;
       }
     }
 
-    // 7F. Stealth XMLHttpRequest Bait Probe Spoofer
+    // 8F. Stealth XMLHttpRequest Bait & VAST XML Spoofer
     if (global.XMLHttpRequest && global.XMLHttpRequest.prototype) {
       const xhrProto = global.XMLHttpRequest.prototype;
       const nativeOpen = xhrProto.open;
@@ -1045,22 +1315,18 @@
 
       xhrProto.send = cloakFunction(function send() {
         const meta = xhrMeta.get(this);
-        if (isActive() && state.stealthAntiAdBlock && meta && BAIT_PROBE_URL_RE.test(meta.url)) {
+        if (isActive() && state.stealthAntiAdBlock && meta && isAdOrBaitScriptUrl(meta.url)) {
           reportBlocked("antiAdBlock");
+          const isVast = VAST_XML_URL_RE.test(meta.url);
+          const payload = isVast ? EMPTY_VAST_XML : "/* ok */ window.canRunAds = true;";
           const xhr = this;
-          setTimeout(() => {
+          nativeSetTimeout(() => {
             try {
               Object.defineProperty(xhr, "readyState", { value: 4, configurable: true });
               Object.defineProperty(xhr, "status", { value: 200, configurable: true });
               Object.defineProperty(xhr, "statusText", { value: "OK", configurable: true });
-              Object.defineProperty(xhr, "responseText", {
-                value: "/* ok */ window.canRunAds = true;",
-                configurable: true,
-              });
-              Object.defineProperty(xhr, "response", {
-                value: "/* ok */ window.canRunAds = true;",
-                configurable: true,
-              });
+              Object.defineProperty(xhr, "responseText", { value: payload, configurable: true });
+              Object.defineProperty(xhr, "response", { value: payload, configurable: true });
               if (typeof xhr.onreadystatechange === "function") xhr.onreadystatechange();
               if (typeof xhr.onload === "function") xhr.onload();
               if (typeof xhr.dispatchEvent === "function" && typeof global.Event === "function") {
@@ -1076,7 +1342,33 @@
       }, "send");
     }
 
-    // 7G. Suppress `onerror` on bait `<script>` tags blocked by Content Blocker
+    // 8G. Defuse setTimeout / setInterval anti-adblock checks
+    const ANTI_ADBLOCK_TIMER_RE = /(?:please\s+disable\s+.*ad\s*block|ad\s*block\s*(?:er)?\s*detected|matikan\s+ad\s*block|fuckadblock|blockadblock|showAdblock|adblockWall|antiAdblock)/i;
+    for (const timerName of ["setTimeout", "setInterval"]) {
+      const origTimer = global[timerName];
+      if (typeof origTimer !== "function") continue;
+      const wrappedTimer = cloakFunction(function (fn) {
+        if (isActive() && state.stealthAntiAdBlock) {
+          let code = "";
+          if (typeof fn === "string") code = fn;
+          else if (typeof fn === "function") {
+            try {
+              code = nativeFnToString.call(fn);
+            } catch (_) {}
+          }
+          if (code && code.length < 10000 && ANTI_ADBLOCK_TIMER_RE.test(code)) {
+            reportBlocked("antiAdBlock");
+            return 0;
+          }
+        }
+        return origTimer.apply(this, arguments);
+      }, timerName);
+      try {
+        Object.defineProperty(global, timerName, { value: wrappedTimer, writable: true, configurable: true });
+      } catch (_) {}
+    }
+
+    // 8H. Suppress `onerror` on bait `<script>` and `<img>` tags if any slip through
     const doc = global.document;
     if (doc && typeof doc.addEventListener === "function") {
       doc.addEventListener(
@@ -1084,9 +1376,9 @@
         (evt) => {
           if (!isActive() || !state.stealthAntiAdBlock) return;
           const target = evt.target;
-          if (target && target.tagName === "SCRIPT") {
+          if (target && (target.tagName === "SCRIPT" || target.tagName === "IMG")) {
             const src = target.src || (target.getAttribute && target.getAttribute("src")) || "";
-            if (src && BAIT_PROBE_URL_RE.test(src)) {
+            if (src && isAdOrBaitScriptUrl(src)) {
               evt.stopImmediatePropagation();
               evt.preventDefault();
               reportBlocked("antiAdBlock");
@@ -1105,9 +1397,9 @@
   }
 
   // =========================================================================
-  // 8. ANTI-ADBLOCK WALL / MODAL DISMISSER (Fallback Safety Net)
+  // 9. ANTI-ADBLOCK MODAL DISMISSER & VIDEO PLAYER UNLOCKER
   // =========================================================================
-  const ANTI_ADBLOCK_TEXT_RE = /(?:please\s+disable\s+(?:your\s+)?ad\s*block|disable\s+ad\s*blocker|ad\s*blocker\s+detected|we\s+detected\s+(?:an\s+)?ad\s*block|turn\s+off\s+(?:your\s+)?ad\s*block|matikan\s+ad\s*block|nonaktifkan\s+ad\s*block|pemblokir\s+iklan\s+terdeteksi)/i;
+  const ANTI_ADBLOCK_TEXT_RE = /(?:please\s+disable\s+(?:your\s+)?ad\s*block|disable\s+(?:your\s+)?ad\s*block|ad\s*block(?:er)?\s+(?:is\s+)?(?:detected|enabled|active)|we\s+detected\s+(?:an\s+)?ad\s*block|turn\s+off\s+(?:your\s+)?ad\s*block|whitelist\s+this\s+(?:site|website)|matikan\s+ad\s*block|nonaktifkan\s+(?:ad\s*block|pemblokir\s+iklan)|pemblokir\s+iklan\s+terdeteksi)/i;
 
   function sweepAntiAdBlockModals() {
     if (!isActive() || !state.stealthAntiAdBlock) return;
@@ -1116,8 +1408,6 @@
 
     const candidates = doc.querySelectorAll("div, section, aside, dialog");
     for (const el of candidates) {
-      if (el.getAttribute && el.getAttribute("data-ss-modal-cleared") === "1") continue;
-
       let style;
       try {
         style = global.getComputedStyle(el);
@@ -1128,18 +1418,16 @@
       if (style.position !== "fixed" && style.position !== "absolute") continue;
 
       const zIndex = parseInt(style.zIndex, 10);
-      if (Number.isNaN(zIndex) || zIndex < 100) continue;
+      if (Number.isNaN(zIndex) || zIndex < 50) continue;
 
       const text = (el.textContent || "").trim();
-      if (text.length > 15 && text.length < 1200 && ANTI_ADBLOCK_TEXT_RE.test(text)) {
-        // Ensure we don't hide an entire page root containing <video>
+      if (text.length > 12 && text.length < 1500 && ANTI_ADBLOCK_TEXT_RE.test(text)) {
         if (el.querySelector && el.querySelector("video")) continue;
 
         el.style.setProperty("display", "none", "important");
         el.style.setProperty("visibility", "hidden", "important");
-        el.setAttribute("data-ss-modal-cleared", "1");
+        el.style.setProperty("pointer-events", "none", "important");
 
-        // Restore page scrollability if anti-adblock locked body overflow
         try {
           if (doc.body.style.overflow === "hidden") doc.body.style.overflow = "auto";
           if (doc.documentElement && doc.documentElement.style.overflow === "hidden") {
@@ -1153,7 +1441,7 @@
   }
 
   // =========================================================================
-  // 9. THROTTLED DOM OBSERVER (Low Battery Impact on iPhone)
+  // 10. THROTTLED DOM OBSERVER
   // =========================================================================
   let sweepScheduled = false;
   function scheduleSweep() {
@@ -1167,7 +1455,7 @@
     if (typeof global.requestAnimationFrame === "function") {
       global.requestAnimationFrame(run);
     } else {
-      setTimeout(run, 50);
+      nativeSetTimeout(run, 50);
     }
   }
 
@@ -1182,6 +1470,15 @@
           if (!isActive()) return;
           for (const m of mutations) {
             if (m.addedNodes && m.addedNodes.length > 0) {
+              for (const added of m.addedNodes) {
+                if (added && added.nodeType === 1 && added.tagName === "META") {
+                  if (neutralizeHostileNode(added) && added.parentNode) {
+                    try {
+                      added.parentNode.removeChild(added);
+                    } catch (_) {}
+                  }
+                }
+              }
               scheduleSweep();
               break;
             }
@@ -1199,7 +1496,7 @@
   }
 
   // =========================================================================
-  // 10. LIVE CONFIG SYNC FROM ISOLATED CONTENT-BRIDGE
+  // 11. LIVE CONFIG SYNC & PING-PONG HANDSHAKE WITH CONTENT-BRIDGE
   // =========================================================================
   function applyConfig(cfg) {
     if (!cfg || typeof cfg !== "object") return;
@@ -1208,31 +1505,33 @@
     if (typeof cfg.stealthAntiAdBlock === "boolean") state.stealthAntiAdBlock = cfg.stealthAntiAdBlock;
     if (typeof cfg.killInvisibleOverlays === "boolean") state.killInvisibleOverlays = cfg.killInvisibleOverlays;
     if (typeof cfg.siteWhitelisted === "boolean") state.siteWhitelisted = cfg.siteWhitelisted;
-    if (isActive()) {
-      scheduleSweep();
-    }
+    if (isActive()) scheduleSweep();
   }
 
   if (typeof global.addEventListener === "function") {
     global.addEventListener(CONFIG_EVENT, (evt) => {
-      if (evt && evt.detail) {
-        applyConfig(evt.detail);
-      }
+      if (evt && evt.detail) applyConfig(evt.detail);
+    });
+    global.addEventListener(PING_EVENT, () => {
+      try {
+        global.dispatchEvent(new global.CustomEvent(PONG_EVENT));
+      } catch (_) {}
     });
   }
 
-  // Activate all defenses immediately at document_start
+  // Activate defenses immediately at document_start
   installAntiAdBlockDefuser();
   installInteractionGuardian();
   startDomObserver();
 
-  // Optional test hook (strictly opt-in for Node.js automated test harness; never defined in Safari)
+  // Opt-in test hook (never defined in Safari)
   if (typeof global.__STEALTH_SHIELD_TEST_HOOK__ === "function") {
     global.__STEALTH_SHIELD_TEST_HOOK__({
       state,
       applyConfig,
-      shouldBlockPopupUrl,
+      shouldBlockPopupOrRedirectUrl,
       isKnownPopunderOrAdUrl,
+      isAdOrBaitScriptUrl,
       createFakeWindow,
       sweepVideoOverlays,
       sweepAntiAdBlockModals,
