@@ -34,6 +34,7 @@
 
   const CONFIG_EVENT = "__ss_cfg_v1__";
   const REPORT_EVENT = "__ss_rep_v1__";
+  const VIDEO_INTERACTION_EVENT = "__ss_vid_v1__";
   const PING_EVENT = "__ss_ping_v1__";
   const PONG_EVENT = "__ss_pong_v1__";
   const TRANSPARENT_GIF =
@@ -930,6 +931,11 @@
       const inVideoZone = isTargetInsideVideoZone(target);
       if (inVideoZone) {
         state.lastTouchOnVideoAt = Date.now();
+        try {
+          if (typeof global.CustomEvent === "function" && typeof global.dispatchEvent === "function") {
+            global.dispatchEvent(new global.CustomEvent(VIDEO_INTERACTION_EVENT));
+          }
+        } catch (_) {}
       }
 
       if (state.killInvisibleOverlays) {
@@ -1519,7 +1525,73 @@
     });
   }
 
+  // =========================================================================
+  // 8I. ADGUARD SCRIPTLET: POPUNDER ENGINE PROPERTY ABORT TRAPS
+  // =========================================================================
+  function installPopunderAbortTraps() {
+    // Neutralize well-known inline streaming popunder engines (PopAds, Adsterra,
+    // PropellerAds/Monetag, AdCash, BetterJsPop, ExoClick, AdMaven) before they run
+    const ABORT_ON_WRITE_GLOBALS = [
+      "_pop",
+      "PopAds",
+      "popns",
+      "aclib",
+      "atOptions",
+      "zfgloadedpopup",
+      "zfgloadedpush",
+      "zfgloadedpushopt",
+      "zfgloadedpushcode",
+      "zfgproxyhttp",
+      "BetterJsPop",
+      "ppu_main",
+      "ppu_sub",
+      "exoPopunder",
+      "adcashMacros",
+      "AdMaven",
+      "p0p",
+    ];
+
+    const magicError = new Error("StealthShield aborted popunder script");
+    for (const prop of ABORT_ON_WRITE_GLOBALS) {
+      if (prop in global) continue;
+      try {
+        Object.defineProperty(global, prop, {
+          get() {
+            if (isActive() && state.blockPopunders) {
+              return undefined;
+            }
+            return undefined;
+          },
+          set() {
+            if (isActive() && state.blockPopunders) {
+              reportBlocked("popunder");
+              // Throwing inside the popunder's inline <script> aborts ONLY that popunder script
+              // cleanly (same technique as AdGuard `abort-on-property-write`!)
+              throw magicError;
+            }
+          },
+          configurable: true,
+          enumerable: false,
+        });
+      } catch (_) {}
+    }
+
+    // Mark popunder already-shown flags as true so scripts skip firing popunders
+    for (const shownFlag of ["puShown", "popunderShown", "pop_shown"]) {
+      if (shownFlag in global) continue;
+      try {
+        Object.defineProperty(global, shownFlag, {
+          get: () => (isActive() && state.blockPopunders ? true : false),
+          set: () => {},
+          configurable: true,
+          enumerable: false,
+        });
+      } catch (_) {}
+    }
+  }
+
   // Activate defenses immediately at document_start
+  installPopunderAbortTraps();
   installAntiAdBlockDefuser();
   installInteractionGuardian();
   startDomObserver();

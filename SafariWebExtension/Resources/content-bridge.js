@@ -12,6 +12,7 @@
 
   const CONFIG_EVENT = "__ss_cfg_v1__";
   const REPORT_EVENT = "__ss_rep_v1__";
+  const VIDEO_INTERACTION_EVENT = "__ss_vid_v1__";
   const PING_EVENT = "__ss_ping_v1__";
   const PONG_EVENT = "__ss_pong_v1__";
 
@@ -108,6 +109,20 @@
         popunders: Number(detail.popunders) || 0,
         overlays: Number(detail.overlays) || 0,
         antiAdBlocks: Number(detail.antiAdBlocks) || 0,
+      })
+      .catch(() => {});
+  });
+
+  // Notify background.js immediately when user taps a video player so tab-level popunder killer arms
+  let lastVidPing = 0;
+  window.addEventListener(VIDEO_INTERACTION_EVENT, () => {
+    const now = Date.now();
+    if (now - lastVidPing < 400) return;
+    lastVidPing = now;
+    api.runtime
+      .sendMessage({
+        type: "VIDEO_INTERACTION",
+        host: window.location ? window.location.hostname : "",
       })
       .catch(() => {});
   });

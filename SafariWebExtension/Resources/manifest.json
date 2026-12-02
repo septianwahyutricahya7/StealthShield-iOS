@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "StealthShield",
-  "description": "Stealth popunder/redirect ad blocker and zero-detection anti-adblock defuser for iOS Safari.",
-  "version": "2.0.0",
+  "description": "AdGuard-class stealth redirector, popunder/new-tab killer, and anti-adblock defuser for iOS Safari.",
+  "version": "3.0.0",
   "icons": {
     "48": "images/icon-48.png",
     "96": "images/icon-96.png",
@@ -29,9 +29,21 @@
       "world": "ISOLATED"
     }
   ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "stealth_redirects",
+        "enabled": true,
+        "path": "rules_stealth.json"
+      }
+    ]
+  },
   "web_accessible_resources": [
     {
-      "resources": ["stealth-engine.js"],
+      "resources": [
+        "stealth-engine.js",
+        "redirects/*"
+      ],
       "matches": ["<all_urls>"]
     }
   ],
@@ -47,7 +59,9 @@
     "storage",
     "tabs",
     "activeTab",
-    "nativeMessaging"
+    "nativeMessaging",
+    "declarativeNetRequest",
+    "declarativeNetRequestWithHostAccess"
   ],
   "host_permissions": [
     "<all_urls>"

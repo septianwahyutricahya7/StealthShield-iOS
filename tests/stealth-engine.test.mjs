@@ -611,3 +611,23 @@ test("v2.0 zero-detection stealth spoofing: dynamic <script> onload, <img> 1x1 G
   await new Promise((r) => setTimeout(r, 25));
   assert.equal(wallRan, false, "Defused anti-adblock timer callback must never execute");
 });
+
+test("v3.0 AdGuard abort-on-property-write traps neutralize inline popunder engines (_pop, atOptions, BetterJsPop)", () => {
+  const env = createBrowserSandbox();
+
+  // Inline PopAds / Adsterra / BetterJsPop scripts try to initialize their global config
+  assert.throws(() => {
+    vm.runInContext("window._pop = [['siteId', 12345]];", env.context);
+  }, /aborted popunder/);
+
+  assert.throws(() => {
+    vm.runInContext("window.atOptions = { key: 'abc' };", env.context);
+  }, /aborted popunder/);
+
+  assert.throws(() => {
+    vm.runInContext("window.BetterJsPop = { add() {} };", env.context);
+  }, /aborted popunder/);
+
+  // Popunder already-shown flag reports true so inline scripts skip firing
+  assert.equal(vm.runInContext("window.puShown", env.context), true);
+});

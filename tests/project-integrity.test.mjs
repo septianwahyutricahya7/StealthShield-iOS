@@ -91,3 +91,42 @@ test("free Apple ID 3-App-ID compatibility: exactly 3 targets in project.yml", (
   const targetMatches = targetsBlock.match(/^  [A-Za-z0-9_]+:$/gm) || [];
   assert.equal(targetMatches.length, 3, "Project must stay at exactly 3 targets to fit free Apple ID sideloading limits");
 });
+
+test("Safari MV3 declarativeNetRequest stealth redirect ruleset & local stubs are valid", () => {
+  const resDir = path.join(rootDir, "SafariWebExtension", "Resources");
+  const manifest = JSON.parse(read("SafariWebExtension/Resources/manifest.json"));
+
+  assert.ok(manifest.permissions.includes("declarativeNetRequest"));
+  assert.ok(manifest.permissions.includes("declarativeNetRequestWithHostAccess"));
+  assert.ok(
+    manifest.declarative_net_request &&
+      Array.isArray(manifest.declarative_net_request.rule_resources) &&
+      manifest.declarative_net_request.rule_resources.length >= 1,
+    "manifest.json must declare declarative_net_request rule_resources"
+  );
+
+  const war = manifest.web_accessible_resources?.[0]?.resources || [];
+  assert.ok(war.includes("redirects/*"), "web_accessible_resources must expose redirects/*");
+
+  const rulesetPath = path.join(resDir, manifest.declarative_net_request.rule_resources[0].path);
+  assert.ok(fs.existsSync(rulesetPath), "rules_stealth.json must exist");
+
+  const rules = JSON.parse(fs.readFileSync(rulesetPath, "utf8"));
+  assert.ok(Array.isArray(rules) && rules.length >= 100, "Expected >= 100 DNR stealth redirect rules");
+  assert.ok(rules.length <= 30000, "Safari static DNR limit is 30,000 rules");
+
+  const ids = new Set();
+  for (const rule of rules) {
+    assert.ok(Number.isInteger(rule.id) && rule.id >= 1, `Invalid DNR rule id: ${rule.id}`);
+    assert.ok(!ids.has(rule.id), `Duplicate DNR rule id: ${rule.id}`);
+    ids.add(rule.id);
+
+    assert.equal(rule.action.type, "redirect");
+    const extPath = rule.action.redirect?.extensionPath;
+    assert.ok(typeof extPath === "string" && extPath.startsWith("/"), `Invalid extensionPath: ${extPath}`);
+    assert.ok(
+      fs.existsSync(path.join(resDir, extPath.slice(1))),
+      `Missing redirect stub file referenced by DNR rule: ${extPath}`
+    );
+  }
+});

@@ -18,11 +18,20 @@ jobs:
         run: node --test tests/*.test.mjs
 
   build-ios:
-    name: Compile iOS IPA (Unsigned for Sideloadly/AltStore/Xcode)
+    name: Compile iOS IPA (AdGuard Filters + Unsigned IPA)
     needs: verify
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Sync Live AdGuard Mobile, Popups & HaGeZi Filter Lists
+        run: |
+          node scripts/sync-adguard-filters.mjs
+          node --test tests/validate-content-blocker.test.mjs tests/project-integrity.test.mjs
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -43,12 +52,16 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Verify Embedded Extensions Info.plist & Manifest
+      - name: Verify Embedded Extensions Info.plist, Manifest & DNR Redirects
         run: |
           APP="build/Build/Products/Release-iphoneos/StealthShield.app"
           /usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPointIdentifier" "$APP/PlugIns/StealthShieldContentBlocker.appex/Info.plist"
           /usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPointIdentifier" "$APP/PlugIns/StealthShieldWebExtension.appex/Info.plist"
           test -f "$APP/PlugIns/StealthShieldWebExtension.appex/manifest.json"
+          test -f "$APP/PlugIns/StealthShieldWebExtension.appex/rules_stealth.json"
+          test -f "$APP/PlugIns/StealthShieldWebExtension.appex/redirects/noop.js"
+          test -f "$APP/PlugIns/StealthShieldWebExtension.appex/redirects/vast.xml"
+          test -f "$APP/PlugIns/StealthShieldWebExtension.appex/redirects/1x1.gif"
 
       - name: Package IPA
         run: |
